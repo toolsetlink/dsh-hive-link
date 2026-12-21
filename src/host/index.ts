@@ -1,9 +1,13 @@
 import { hiveProjectionDefinition } from './hive'
 import { versionRoute } from './version'
+import { Config } from './config'
+import { createOverviewService, overviewRoute, type OverviewSessionQuery } from './overview'
 
 export const name = 'dsh-hive-link'
 
 export const inject = ['sessionProjections']
+
+export { Config }
 
 interface VersionConnection {
   fetch?: {
@@ -11,14 +15,14 @@ interface VersionConnection {
       path: string
       methods: string[]
       requestBody: 'buffered'
-      fetch: () => Promise<Response>
+      fetch: (request: Request) => Promise<Response>
     }): (() => void) | void
   }
 }
 
 interface ProjectionHost {
   inject?(deps: string[], callback: (ctx: {
-    get(name: 'connection'): VersionConnection | undefined
+    get(name: string): unknown
     effect(setup: () => (() => void) | void, label?: string): unknown
   }) => void): unknown
   sessionProjections: {
@@ -45,11 +49,23 @@ export function apply(ctx: ProjectionHost): void {
     ctx.logger?.error?.('dsh-hive-link: failed to register the hive projection', error)
   }
   ctx.inject?.(['connection'], scope => {
-    const routes = scope.get('connection')?.fetch
+    const routes = (scope.get('connection') as VersionConnection | undefined)?.fetch
     if (!routes) return
     const fetch = versionRoute()
     scope.effect(() => routes.register({
       path: '/api/dsh-hive-link/version', methods: ['POST'], requestBody: 'buffered', fetch,
     }), 'dsh-hive-link: version route')
+  })
+  ctx.inject?.(['connection', 'sessionQuery'], scope => {
+    const routes = (scope.get('connection') as VersionConnection | undefined)?.fetch
+    const query = scope.get('sessionQuery') as OverviewSessionQuery | undefined
+    if (!routes || query === undefined || typeof query.listSessions !== 'function' || typeof query.readSession !== 'function') return
+    const overview = createOverviewService(query)
+    scope.effect(() => routes.register({
+      path: '/api/dsh-hive-link/overview',
+      methods: ['POST'],
+      requestBody: 'buffered',
+      fetch: overviewRoute(overview),
+    }), 'dsh-hive-link: overview route')
   })
 }

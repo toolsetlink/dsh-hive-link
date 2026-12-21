@@ -23,8 +23,8 @@ export function GardenIcon({ name }: { name: string }) {
   </svg>
 }
 
-export function GardenMark() {
-  return <svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true">
+export function GardenMark({ size = 32 }: { size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 36 36" aria-hidden="true">
     <g transform="rotate(-22 18 18)">
       <path d="M17 15C3 9 13-2 18 11 24-1 33 11 19 15Z" fill="#d9efff" stroke="#424451" strokeWidth="1.8"/>
       <rect x="4" y="13" width="28" height="18" rx="9" fill="#ffc52c" />

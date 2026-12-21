@@ -542,7 +542,7 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
           >
             {sound.enabled ? <IconSound size={15} /> : <IconSoundOff size={15} />}
           </button>}
-          {!clock && <SettingsButton t={t} />}
+          {!clock && <SettingsButton t={t} client={client} />}
           {!clock && <button ref={reportButton} type="button" className="hv-pillbtn is-report" onClick={() => setReportOpen(true)} aria-label={t('hud.viewReport')} title={t('hud.viewReport')}>
             <IconScroll size={15} />
             <span>{t('hud.viewReport')}</span>

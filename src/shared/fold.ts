@@ -103,7 +103,7 @@ function parsedArgs(rawArguments: unknown): Record<string, unknown> | null {
 }
 
 /** The file a tool call is aimed at, keeping more of the path than the HUD hint. */
-function filePathOf(args: Record<string, unknown>): string | undefined {
+export function filePathOf(args: Record<string, unknown>): string | undefined {
   for (const key of ['file_path', 'filePath', 'path', 'target_file', 'targetFile', 'filename', 'file']) {
     const value = textOf(args[key])
     if (value !== undefined) return clip(value, PATH_MAX)

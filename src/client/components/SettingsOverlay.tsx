@@ -9,6 +9,8 @@ import { currentTheme, HIVE_REPOSITORY_URL, THEME_BUG_URL, THEME_GUIDE_URL, THEM
 import { claimStarPrompt, dismissStarPrompt, markStarPromptStarred, snoozeStarPrompt } from '../starPrompt'
 import { GardenMark } from './GardenView'
 import { StarPrompt } from './StarPrompt'
+import { VersionSection } from './VersionSection'
+import type { ClientCtxLike } from './HiveView'
 
 function useSoundPrefs() {
   return useSyncExternalStore(soundHub.subscribe, soundHub.getSnapshot, soundHub.getSnapshot)
@@ -23,9 +25,10 @@ interface SettingsOverlayProps {
   t: Translate
   onClose: () => void
   returnFocus?: MutableRefObject<HTMLElement | null>
+  client?: ClientCtxLike
 }
 
-export function SettingsOverlay({ t, onClose, returnFocus }: SettingsOverlayProps) {
+export function SettingsOverlay({ t, onClose, returnFocus, client }: SettingsOverlayProps) {
   const sound = useSoundPrefs()
   const [speed, setSpeed] = useState<number>(() => getReplaySpeed())
   const closeRef = useRef<HTMLButtonElement | null>(null)
@@ -141,6 +144,8 @@ export function SettingsOverlay({ t, onClose, returnFocus }: SettingsOverlayProp
           <p className="hv-settings-lead">{t('settings.lead')}</p>
         </header>
 
+        <VersionSection t={t} client={client} />
+
         <section className="hv-settings-section hv-theme-section" aria-labelledby="hv-settings-theme-title">
           <div className="hv-theme-head">
             <h3 id="hv-settings-theme-title" className="hv-settings-subtitle">{t('settings.theme')}</h3>
@@ -250,7 +255,7 @@ export function SettingsOverlay({ t, onClose, returnFocus }: SettingsOverlayProp
   )
 }
 
-export function SettingsButton({ t, className }: { t: Translate; className?: string }) {
+export function SettingsButton({ t, client, className }: { t: Translate; client?: ClientCtxLike; className?: string }) {
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement | null>(null)
   const close = (): void => setOpen(false)
@@ -268,7 +273,7 @@ export function SettingsButton({ t, className }: { t: Translate; className?: str
         <IconSettings size={15} />
       </button>
       {open ? createPortal(
-        h(SettingsOverlay, { t, onClose: close, returnFocus: buttonRef }),
+        h(SettingsOverlay, { t, client, onClose: close, returnFocus: buttonRef }),
         document.body,
       ) : null}
     </>

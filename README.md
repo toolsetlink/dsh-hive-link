@@ -22,7 +22,7 @@ dsh-hive-link
 
 打开任意会话，点击 **蜂群**。窗口较窄时，从 **更多会话视图** 里查找。也可以在会话右侧栏打开 **蜂群** 标签页。无需配置或 API 密钥。
 
-**首次发布提示**　部分 DSH 版本对新包有 [24 小时等待期](https://dshmarket.com/zh/guides/release-age-wait/)。刚发布时若找不到版本，可以在同一输入框指定 `dsh-hive-link@0.5.0`，或稍后重试。
+**首次发布提示**　部分 DSH 版本对新包有 [24 小时等待期](https://dshmarket.com/zh/guides/release-age-wait/)。刚发布时若找不到版本，可以在同一输入框指定 `dsh-hive-link@0.6.0`，或稍后重试。
 
 **从旧版升级**　先卸载本项目原先的 `@toolsetlink/dsh-hive` 或早期本地开发版，再安装 `dsh-hive-link`，避免重复注册同一会话视图。已保存的 DSH 会话可以继续回放。npm 上的 `dsh-hive` 属于另一款工具。
 
@@ -51,7 +51,7 @@ dsh web
 
 主页面和右侧栏都可以看蜂群飞行、查看任务和动态、打开收获卡、回放章节。蜜蜂歇脚时也会轻轻悬停。拖动空白处可以旋转蜂岛，点右下角的箭头重置。右上角可进入沉浸模式，也可以在 **设置** 调整音效、音量和默认回放速度。
 
-npm 发布更高的正式版本后，蜂园顶部会显示可升级的版本。点击提示可打开 DSH 的插件详情。
+npm 发布更高的正式版本后，蜂园顶部会显示可升级的版本。点击提示可打开 DSH 的插件详情。设置中会显示当前安装版本并同步提示可升级的新版本；检查失败时可以直接重试。
 
 右上角齿轮 → **设置** → **主题** 展示当前主题卡和「＋ 共建新主题」入口。更多主题的渲染接口还在共建讨论中：目标是让新主题只替换渲染层，复用同一份成员、任务与回放数据，不改 host 或 `model` / `store` / `replay`。先看[主题共建指南](https://github.com/toolsetlink/dsh-hive-link/blob/main/docs/themes.md)，也欢迎直接[提个主题想法](https://github.com/toolsetlink/dsh-hive-link/issues/new?template=theme-proposal.yml&title=%5BTheme%5D%20)。
 
@@ -68,6 +68,25 @@ npm 发布更高的正式版本后，蜂园顶部会显示可升级的版本。�
 - **点重放**　选择对话章节，或拖动曲线回到某一刻，花朵、蜜脾与成员记录会一起变化。选中时间线后可用左右方向键逐步查看。点 **封盖前** 和 **封盖后** 比较上下文变化，剪枝另标为清巢。只有旧记录与替换内容能对应时，才显示扣除摘要成本后的净减少量。
 
 当前会话优先使用 DSH 的 `contextPressure`、`contextBreakdown`、`turnOutline`、`sessionStats` 和 `goal` 投影。安装 dsh-context 后，还可利用 `contextTimeline` 补充技能与注入的估算。蜂园打开时会分批读取当前会话家族的历史事件，之后按游标增量更新。回放使用开始时的历史记录，缺失的数据会标明或留空。上下文分项与压缩净变化均为估算，不能作为计费依据。
+
+## 蜂群总览
+
+左侧一级菜单的 **蜂群** 打开跨会话的「蜂群总览」。它把本机所有会话看成一片蜂场：蜂后对应主会话，工蜂对应子代理会话。
+
+- **指标卡**　所选时间内活跃的蜂巢数、工蜂数、蜂蜜（输出 token）、工具调用数和触碰过的文件数。
+- **采蜜趋势**　近 7 天 / 近 30 天按天、全部按月份汇总输出 token；悬停柱子可看当天的工具数与蜂巢数。
+- **花期热力**　最近 8 周每天的输出强度、活跃天数与最忙的一天。
+- **采集工具 / 花田**　最常用的工具（含报错数）与读写最多的文件。
+- **最近蜂巢 / 工作区花圃**　按最近活动排序的会话列表（点击可直接回到该会话），以及按项目目录汇总的产出。
+
+原生配置在 **设置 → 蜂群** 的「蜂群配置」卡片中（同一张卡片也从 **插件 → 已安装插件 → 蜂群** 进入）：
+
+- **在左侧边栏显示蜂群**　默认开启。关闭后只隐藏左侧一级入口，会话内的 **蜂群** 标签页和右侧栏仍然可用。
+- **图标样式**　可选 **彩蜂**（默认）、**蜜脾**、**单色**，决定左侧入口与设置导航中的图标。
+
+两项修改都会实时生效并保存在 DSH 配置中，无需重启。
+
+总览与「上下文洞察」不同，它不需要额外插件，只读取 DSH 自己的会话日志：首次打开时在 Host 内存中按日汇总这段会话的 token、工具调用和文件、错误计数，分批载入期间页面会轮询进度。汇总只保留计数与文件路径，不复制消息正文或工具参数，不写入第三方，也不会重新调用模型。最多读取最近 250 个会话；尚未读完或部分日志不可读时页面会标明。蜂蜜按输出 token 计算（`1 罐 = 10,000`），不是账单；工具成功率也只是会话事件统计。
 
 ## 飞行回放
 
@@ -107,11 +126,24 @@ Under **Plugins**, open the menu next to **Add plugin**, choose the third-party 
 
 The **Sunlit Garden** is available in the conversation view and right sidebar. A notice at the top appears when a newer stable build is available on npm. Tap a bee for a little greeting and its work history. Flowers bloom when a bee reads or writes a file. Open the envelope by the door when the bees return. Click the hive for a 100-cell view of the context window, then use **Replay** to visit a chapter or compare the moments before and after compaction. Replay uses a snapshot of recorded events. **Back to live** restores the latest activity.
 
+Settings also shows the installed version and repeats the update notice when a newer stable release is available; a failed check can be retried there.
+
 Open the top-right gear → **Settings** → **Theme** to see the current theme card and the **＋ Build a new theme** entry. The rendering interface for more themes is still being discussed: the goal is for a theme to replace only the visual layer and reuse the same members, tasks and replay data. Start with the [theme guide](https://github.com/toolsetlink/dsh-hive-link/blob/main/docs/themes.md) or [propose a theme](https://github.com/toolsetlink/dsh-hive-link/issues/new?template=theme-proposal.yml&title=%5BTheme%5D%20).
 
 The bottom of Settings also shows the repository address `https://github.com/toolsetlink/dsh-hive-link`. The first time you open Settings, a centered Star dialog invites you to star Hive Link on GitHub — at most twice per browser, 14 days apart. **Maybe later**, close, the backdrop or Esc restarts the 14-day cooldown; **Star on GitHub** or **Don't ask again** stops future prompts.
 
 Compatibility: DSH `0.2.0-rc.2+`, `0.2.1-rc.2+`, `0.2.2-rc.1+` and `0.3.0-rc.2+` (the 0.2.x / 0.3.x series; declared range `>=0.2.0-rc.2 <0.4.0`). Isolated installs and web-load smoke tests passed for `0.2.0-rc.2`, `0.2.1-rc.2`, `0.2.2-rc.1`, `0.3.0-rc.2` and `0.3.0-rc.4` (host route registration and client asset delivery). `remote.session` is an optional seam. History uses a `follow` snapshot + `page` on 0.2.0 / 0.2.1 (follow only for a running session, so an idle Agent is not woken) and `events` from 0.2.2; missing optional projections degrade to empty panels.
+
+### Colony overview
+
+**Hive Link** in the left sidebar opens the cross-session colony overview. It treats every local session as a hive: queens are main sessions and workers are subagent sessions. The page shows active hives and workers, output-token honey, tool calls and files touched; a 7-day / 30-day daily or all-time monthly harvest trend; an eight-week bloom heatmap; top tools and files; recent hives (click one to jump back to that session); and workspace-level output.
+
+Native settings live in **Settings → Hive Link** (the same card is also reachable from **Plugins → Installed → Hive Link**):
+
+- **Show Hive Link in the left sidebar** — on by default. Turning it off hides only the left navigation entry; the in-conversation **Hive Link** tab and right sidebar remain available.
+- **Icon style** — choose **Garden bee** (default), **Honeycomb**, or **Mono** for the sidebar entry and Settings navigation glyph.
+
+Both apply immediately and are saved in DSH configuration without a restart. The overview summarises DSH session logs into compact per-day counts in Host memory while the page warms up, keeps only counts and file paths (no message bodies or tool arguments), caps itself at the 250 most recent sessions, and marks unread sessions or unreadable logs. Honey means output tokens at `1 jar = 10,000` and is not a billing figure.
 
 Context composition, reserved space and net reductions are estimates. The plugin uses DSH session projections and paginated event history. The optional dsh-context plugin can provide additional detail about skills and injected context.
 

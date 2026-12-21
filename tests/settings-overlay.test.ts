@@ -3,13 +3,25 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { SettingsOverlay } from '../src/client/components/SettingsOverlay'
 import { StarPrompt } from '../src/client/components/StarPrompt'
+import { VersionSection } from '../src/client/components/VersionSection'
 import { DICT_ZH } from '../src/client/i18n'
 import { HIVE_REPOSITORY_URL, THEME_BUG_URL, THEME_GUIDE_URL, THEME_ISSUES_URL, THEME_PROPOSAL_URL } from '../src/client/themes'
+import { HIVE_RELEASES_URL, HIVE_VERSION } from '../src/client/version'
 
-const t = (key: string) => DICT_ZH[key] ?? key
+const t = (key: string, params: Record<string, string | number> = {}) =>
+  (DICT_ZH[key] ?? key).replace(/\{(\w+)\}/g, (match, name: string) => name in params ? String(params[name]) : match)
 
 describe('SettingsOverlay theme gallery', () => {
   const html = renderToStaticMarkup(h(SettingsOverlay, { t, onClose: () => {} }))
+
+  it('shows the installed version and update status before the other sections', () => {
+    expect(html).toContain('版本与更新')
+    expect(html).toContain('当前版本')
+    expect(html).toContain('v' + HIVE_VERSION)
+    expect(html).toContain('正在检查更新…')
+    expect(html.indexOf('hv-version-section')).toBeGreaterThan(html.indexOf('hv-settings-title'))
+    expect(html.indexOf('hv-version-section')).toBeLessThan(html.indexOf('hv-theme-section'))
+  })
 
   it('puts the current theme card above the sound controls', () => {
     expect(html).toContain('hv-theme-card is-current')
@@ -38,6 +50,32 @@ describe('SettingsOverlay theme gallery', () => {
     expect(html).toContain('aria-label="在 GitHub 上给 Hive Link 点 Star（在新窗口打开）"')
     expect(html.indexOf('hv-github-section')).toBeGreaterThan(html.indexOf('id="hv-settings-volume"'))
     expect(html.indexOf('hv-github-section')).toBeLessThan(html.indexOf('hv-settings-foot'))
+  })
+})
+
+describe('VersionSection update states', () => {
+  const render = (state: 'checking' | 'current' | 'available' | 'unavailable', latest: string | null = null) =>
+    renderToStaticMarkup(h(VersionSection, { t, info: { state, latest } }))
+
+  it('reports when the installed release is current', () => {
+    const html = render('current')
+    expect(html).toContain('已是最新版本')
+    expect(html).not.toContain(HIVE_RELEASES_URL)
+  })
+
+  it('links a newer release to DSH plugin details with a safe release fallback', () => {
+    const html = render('available', '9.8.7')
+    expect(html).toContain('发现新版本 v9.8.7')
+    expect(html).toContain('查看更新')
+    expect(html).toContain('href="' + HIVE_RELEASES_URL + '"')
+    expect(html).toContain('target="_blank" rel="noopener noreferrer"')
+  })
+
+  it('offers an explicit retry when the registry cannot be reached', () => {
+    const html = render('unavailable')
+    expect(html).toContain('暂时无法检查更新')
+    expect(html).toContain('type="button"')
+    expect(html).toContain('重试')
   })
 })
 

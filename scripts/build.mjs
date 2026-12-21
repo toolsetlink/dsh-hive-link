@@ -15,6 +15,7 @@ await build({
   platform: 'node',
   format: 'esm',
   target: 'node22',
+  external: ['@deepseek-ai/schemastery'],
   minify: true,
   outfile: out('index.js'),
   sourcemap: false,
