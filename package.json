@@ -1,7 +1,7 @@
 {
   "name": "dsh-hive-link",
   "version": "0.6.0",
-  "description": "Hive Link turns live DeepSeek Harness agents into a 3D bee colony. Watch tool calls and task progress or replay a recorded session.",
+  "description": "Hive Link visualizes multi-agent sessions in DeepSeek Harness as a live 3D bee garden. Watch tool calls, task progress and context, or replay a recorded session in the conversation view, right sidebar and colony overview.",
   "author": "toolsetlink",
   "repository": {
     "type": "git",
@@ -19,7 +19,18 @@
     "multi-agent",
     "session-replay",
     "3d",
-    "threejs"
+    "threejs",
+    "hive",
+    "bees",
+    "agent-monitor",
+    "task-progress",
+    "context-visualization",
+    "sidebar",
+    "colony-overview",
+    "蜂群",
+    "多智能体",
+    "任务进度",
+    "回放"
   ],
   "packageManager": "pnpm@10.11.0",
   "icon": "icon.svg",

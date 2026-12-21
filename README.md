@@ -2,9 +2,11 @@
 
 在 DeepSeek Harness 里，看一群蜜蜂把一次对话酿成蜜。
 
-蜂后代表主会话，工蜂代表子智能体。点一只蜂，看看它刚刚做了什么。用「飞行回放」重新看一遍它们如何分头出发、采集、归巢。
+把多智能体（多 Agent）协作的任务进度、工具调用和上下文变化，变成一座看得见的 3D 蜂园。蜂后代表主会话，工蜂代表子智能体；在会话页、右侧栏或蜂群总览里，点一只蜂看看它刚刚做了什么，用「飞行回放」重新看一遍它们如何分头出发、采集、归巢。
 
 在 **晴昼蜂园**，文件读写会让雏菊开花。等蜂群回来，巢门口还会有一封给你的信。
+
+[![npm 近 30 天下载量](https://img.shields.io/npm/dm/dsh-hive-link?label=npm%20downloads)](https://www.npmjs.com/package/dsh-hive-link)
 
 [npm](https://www.npmjs.com/package/dsh-hive-link) · [安装](#安装) · [飞行回放](#飞行回放) · [离线包](https://github.com/toolsetlink/dsh-hive-link/releases/latest) · [反馈问题](https://github.com/toolsetlink/dsh-hive-link/issues) · [English](#english)
 
@@ -73,6 +75,8 @@ npm 发布更高的正式版本后，蜂园顶部会显示可升级的版本。�
 
 左侧一级菜单的 **蜂群** 打开跨会话的「蜂群总览」。它把本机所有会话看成一片蜂场：蜂后对应主会话，工蜂对应子代理会话。
 
+![蜂群总览：按近 30 天汇总的蜂巢、工蜂、蜂蜜、工具调用与花田](https://raw.githubusercontent.com/toolsetlink/dsh-hive-link/main/docs/screenshots/overview.webp)
+
 - **指标卡**　所选时间内活跃的蜂巢数、工蜂数、蜂蜜（输出 token）、工具调用数和触碰过的文件数。
 - **采蜜趋势**　近 7 天 / 近 30 天按天、全部按月份汇总输出 token；悬停柱子可看当天的工具数与蜂巢数。
 - **花期热力**　最近 8 周每天的输出强度、活跃天数与最忙的一天。
@@ -120,7 +124,7 @@ pnpm package
 
 ## English
 
-Hive Link turns your DeepSeek Harness session into a 3D bee garden. The queen follows the main conversation. Each worker represents a subagent. Click a bee to inspect its latest actions, or select **Replay** to revisit recorded events without running tools again.
+Hive Link visualizes multi-agent sessions in DeepSeek Harness as a live 3D bee garden. The queen follows the main conversation; each worker represents a subagent. Click a bee to inspect its latest actions and task progress, or select **Replay** to revisit recorded events without running tools again. It is available in the conversation view, the right sidebar and the colony overview.
 
 Under **Plugins**, open the menu next to **Add plugin**, choose the third-party option, and enter `dsh-hive-link`. Open **Hive Link** in a conversation. For the Web profile, run `dsh plugin --profile web add dsh-hive-link`. The plugin needs no API keys and sends no conversation data to third parties.
 
