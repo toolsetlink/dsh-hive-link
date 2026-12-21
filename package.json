@@ -1,6 +1,6 @@
 {
   "name": "dsh-hive-link",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Hive Link visualizes multi-agent sessions in DeepSeek Harness as a live 3D bee garden. Watch tool calls, task progress and context, or replay a recorded session in the conversation view, right sidebar and colony overview.",
   "author": "toolsetlink",
   "repository": {

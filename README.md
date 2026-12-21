@@ -24,7 +24,7 @@ dsh-hive-link
 
 打开任意会话，点击 **蜂群**。窗口较窄时，从 **更多会话视图** 里查找。也可以在会话右侧栏打开 **蜂群** 标签页。无需配置或 API 密钥。
 
-**首次发布提示**　部分 DSH 版本对新包有 [24 小时等待期](https://dshmarket.com/zh/guides/release-age-wait/)。刚发布时若找不到版本，可以在同一输入框指定 `dsh-hive-link@0.6.0`，或稍后重试。
+**首次发布提示**　部分 DSH 版本对新包有 [24 小时等待期](https://dshmarket.com/zh/guides/release-age-wait/)。刚发布时若找不到版本，可以在同一输入框指定 `dsh-hive-link@0.6.1`，或稍后重试。
 
 **从旧版升级**　先卸载本项目原先的 `@toolsetlink/dsh-hive` 或早期本地开发版，再安装 `dsh-hive-link`，避免重复注册同一会话视图。已保存的 DSH 会话可以继续回放。npm 上的 `dsh-hive` 属于另一款工具。
 
