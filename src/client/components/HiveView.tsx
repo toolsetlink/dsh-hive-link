@@ -408,6 +408,9 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
     )).filter(node => node.offsetParent !== null)
     const onTab = (event: KeyboardEvent): void => {
       if (event.key !== 'Tab') return
+      // The settings portal (and its Star dialog) owns focus while it is open.
+      // This page is inert behind it, so trapping Tab here would swallow keys.
+      if (document.querySelector('.hv-settings-layer')) return
       const nodes = focusable()
       if (nodes.length === 0) {
         event.preventDefault()

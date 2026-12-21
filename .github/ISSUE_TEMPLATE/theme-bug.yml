@@ -1,0 +1,76 @@
+name: 主题问题 / Theme bug
+description: 反馈 Hive Link 主题的显示、交互或兼容问题。 / Report a visual, interaction or compatibility problem in a Hive theme.
+title: "[Theme bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请确认截图或日志中没有敏感的会话内容。也可以先看看[主题共建指南](https://github.com/toolsetlink/dsh-hive-link/blob/main/docs/themes.md)。
+
+        Thanks for reporting! Please remove private session content from screenshots and logs. The [theme guide](https://github.com/toolsetlink/dsh-hive-link/blob/main/docs/themes.md) explains what a theme owns.
+  - type: input
+    id: theme
+    attributes:
+      label: 主题 / Theme
+      placeholder: 晴昼蜂园 / Sunlit Garden
+    validations:
+      required: true
+  - type: input
+    id: hive-version
+    attributes:
+      label: Hive Link 版本
+    validations:
+      required: true
+  - type: input
+    id: dsh-version
+    attributes:
+      label: DSH 版本
+    validations:
+      required: true
+  - type: dropdown
+    id: location
+    attributes:
+      label: 出现位置 / Where
+      options:
+        - 会话主视图 / Conversation view
+        - 右侧栏 / Right sidebar
+        - 设置 / Settings
+        - 其他 / Other
+    validations:
+      required: true
+  - type: dropdown
+    id: webgl
+    attributes:
+      label: WebGL 2 是否可用 / WebGL 2 availability
+      options:
+        - 可用 / Available
+        - 不可用，显示成员列表 / Unavailable, fallback list shown
+        - 不确定 / Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 发生了什么 / What happened
+      description: 实际看到的现象，以及你期望看到什么。 / What you saw, and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 截图或报错 / Screenshots or errors
+      description: 可粘贴控制台错误或拖入图片。请遮住会话中的隐私信息。 / Paste console errors or drop screenshots; hide private session content.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 确认 / Checks
+      options:
+        - label: 我已确认内容中不包含私密的会话、文件名或令牌信息。 / I have removed private session content, file names and tokens.
+          required: true

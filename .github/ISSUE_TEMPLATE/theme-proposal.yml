@@ -1,0 +1,68 @@
+name: 主题提案 / Theme proposal
+description: 提议或认领一个 Hive Link 主题。 / Propose or volunteer to build a Hive theme.
+title: "[Theme] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢参与主题共建！请先阅读[主题共建指南](https://github.com/toolsetlink/dsh-hive-link/blob/main/docs/themes.md)，了解主题负责什么，以及哪些共享结构不需要改动。
+
+        Thanks for growing the hive! Read the [theme guide](https://github.com/toolsetlink/dsh-hive-link/blob/main/docs/themes.md) first: a theme changes the visual layer without forking the shared core.
+  - type: input
+    id: theme-name
+    attributes:
+      label: 主题名称 / Theme name
+      placeholder: 例如：无人机蜂园 / Drone Garden
+    validations:
+      required: true
+  - type: input
+    id: slug
+    attributes:
+      label: 主题 slug
+      description: 小写字母和连字符，会用于目录与 CSS 前缀。 / Lowercase letters and hyphens; used for the folder and CSS prefix.
+      placeholder: drone-garden
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 场景与画面想法 / The idea
+      description: 成员、任务、回放会以什么方式呈现？和晴昼蜂园有什么不同？ / How will members, tasks and replay look, and how is it different from Sunlit Garden?
+    validations:
+      required: true
+  - type: dropdown
+    id: rendering
+    attributes:
+      label: 渲染方式 / Rendering
+      options:
+        - Three.js 3D
+        - Canvas 2D
+        - DOM + SVG
+        - 其他 / Other
+    validations:
+      required: true
+  - type: dropdown
+    id: help
+    attributes:
+      label: 你愿意参与的部分 / How you want to help
+      options:
+        - 点子与反馈 / Idea and feedback
+        - 设计与视觉 / Design and art
+        - 写代码 / Implementation
+        - 都可以 / Everything
+    validations:
+      required: true
+  - type: input
+    id: dependencies
+    attributes:
+      label: 新依赖或素材 / New dependencies or assets
+      description: 写清包名、许可证与来源；没有就写「无 / None」。添加前请等待维护者确认。 / List package names, licenses and sources, or write None. Please wait for maintainer approval first.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 确认 / Checks
+      options:
+        - label: 我理解主题只替换渲染与视觉，不复制或改坏 host、数据、回放与设置结构。 / I understand a theme replaces rendering and visuals only and does not fork the host, data, replay or settings structure.
+          required: true
+        - label: 我知道需要同时提供中英文文案，并支持减少动态效果与窄屏布局。 / I will provide Chinese and English copy and support reduced motion and narrow layouts.
+          required: true

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 主题共建指南 / Build a Hive theme
+    url: https://github.com/toolsetlink/dsh-hive-link/blob/main/docs/themes.md
+    about: What a theme owns, how to contribute one, and how to submit it.

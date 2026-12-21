@@ -3,10 +3,14 @@ import { SunlitGarden } from './components/AtlasView'
 import { DICTS, NS } from './i18n'
 import { GardenMark } from './components/GardenView'
 import styles from './styles.css'
+import { bindSessionRemote } from './sessionRemote'
 
 export const name = 'dsh-hive-link'
 
-export const inject = ['slots', 'locale', 'remote', 'remote.session']
+// Only slots and locale are hard seams. Session history is an optional
+// capability (0.2.0/0.2.1 expose `page`, 0.2.2+ expose `events`), so it is
+// captured through a deferred inject rather than blocking plugin activation.
+export const inject = ['slots', 'locale']
 
 const TAB_ID = 'hive'
 const SIDEBAR_ID = 'dsh-hive'
@@ -106,6 +110,7 @@ function registerSidebar(ctx: ClientCtx): () => void {
 export function apply(ctx: ClientCtx): void {
   installStyles(ctx)
   ctx.effect(() => ctx.locale.register(NS, DICTS), 'dsh-hive-link: dictionaries')
+  bindSessionRemote(ctx)
 
   const label = (): string => ctx.locale.bind(NS)('tab.title')
   ctx.slots.inject('conversation.view', () => ctx.slots.register(

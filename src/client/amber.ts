@@ -152,7 +152,9 @@ export async function readAmberAgent(client: ClientHost, agent: HiveAgentView, s
   const base = previous?.partial ? undefined : previous
   const floor = Math.max(agent.cut ?? 0, (base?.cursor ?? -1) + 1)
   const rows: Row[] = []
-  let cursor = -1
+  // A legacy page cut may already sit on the previous cursor when no handled
+  // event arrived; keeping it avoids a full-history refetch on a quiet tick.
+  let cursor = base?.cursor ?? -1
   try {
     for await (const page of historyPages(client, agent, signal, floor)) {
       cursor = page.cursor

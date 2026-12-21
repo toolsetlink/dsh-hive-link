@@ -22,7 +22,7 @@ dsh-hive-link
 
 打开任意会话，点击 **蜂群**。窗口较窄时，从 **更多会话视图** 里查找。也可以在会话右侧栏打开 **蜂群** 标签页。无需配置或 API 密钥。
 
-**首次发布提示**　部分 DSH 版本对新包有 [24 小时等待期](https://dshmarket.com/zh/guides/release-age-wait/)。刚发布时若找不到版本，可以在同一输入框指定 `dsh-hive-link@0.3.0`，或稍后重试。
+**首次发布提示**　部分 DSH 版本对新包有 [24 小时等待期](https://dshmarket.com/zh/guides/release-age-wait/)。刚发布时若找不到版本，可以在同一输入框指定 `dsh-hive-link@0.5.0`，或稍后重试。
 
 **从旧版升级**　先卸载本项目原先的 `@toolsetlink/dsh-hive` 或早期本地开发版，再安装 `dsh-hive-link`，避免重复注册同一会话视图。已保存的 DSH 会话可以继续回放。npm 上的 `dsh-hive` 属于另一款工具。
 
@@ -35,7 +35,7 @@ dsh web
 
 ### 兼容和离线安装
 
-已在 DeepSeek Harness `0.3.0-rc.3` 验证。插件声明的版本范围为 `>=0.3.0-rc.3 <0.4.0`。3D 画面需要 WebGL 2，无法使用时会显示可点选的成员列表。
+支持 DeepSeek Harness `0.2.0-rc.2+`、`0.2.1-rc.2+`、`0.2.2-rc.1+`、`0.3.0-rc.2+` 的 0.2 / 0.3 系列（声明范围 `>=0.2.0-rc.2 <0.4.0`）。已在隔离环境完成 `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.2-rc.1`、`0.3.0-rc.2` 与 `0.3.0-rc.4` 的安装和 Web 装载验证（host 路由注册、客户端资源下发）。`remote.session` 是可选注入；0.2.0 / 0.2.1 的历史读取使用 `follow` 快照 + `page`（仅运行中的会话会打开 follow，避免唤醒空闲 Agent），0.2.2+ 使用 `events`；缺少可选投影时对应面板留空，不会阻止蜂园打开。3D 画面需要 WebGL 2，无法使用时会显示可点选的成员列表。
 
 如果 npm 暂时无法连接，下载 [GitHub Releases](https://github.com/toolsetlink/dsh-hive-link/releases/latest) 中的预构建 `.tgz`，在同一个输入框中填写文件的绝对路径。也可解压发行页的 `dsh-hive-link-版本号.zip`，填入解压后的 `dsh-hive-link` 目录绝对路径并保留该目录。GitHub 自动生成的 Source code 压缩包需要自行构建。
 
@@ -52,6 +52,10 @@ dsh web
 主页面和右侧栏都可以看蜂群飞行、查看任务和动态、打开收获卡、回放章节。蜜蜂歇脚时也会轻轻悬停。拖动空白处可以旋转蜂岛，点右下角的箭头重置。右上角可进入沉浸模式，也可以在 **设置** 调整音效、音量和默认回放速度。
 
 npm 发布更高的正式版本后，蜂园顶部会显示可升级的版本。点击提示可打开 DSH 的插件详情。
+
+右上角齿轮 → **设置** → **主题** 展示当前主题卡和「＋ 共建新主题」入口。更多主题的渲染接口还在共建讨论中：目标是让新主题只替换渲染层，复用同一份成员、任务与回放数据，不改 host 或 `model` / `store` / `replay`。先看[主题共建指南](https://github.com/toolsetlink/dsh-hive-link/blob/main/docs/themes.md)，也欢迎直接[提个主题想法](https://github.com/toolsetlink/dsh-hive-link/issues/new?template=theme-proposal.yml&title=%5BTheme%5D%20)。
+
+设置底部还展示项目仓库地址 `https://github.com/toolsetlink/dsh-hive-link`。首次进入设置时会出现一个居中的 Star 小弹窗：同一浏览器最多提示两次、间隔 14 天；「以后再说」、关闭按钮、遮罩或 Esc 会重新开始 14 天冷却，点「去 GitHub Star」或「不再提示」后不再自动出现。
 
 ![晴昼蜂园里归巢的蜜蜂、花田、来信与蜜罐，使用模拟会话](https://raw.githubusercontent.com/toolsetlink/dsh-hive-link/main/docs/screenshots/garden.png)
 
@@ -92,7 +96,7 @@ pnpm package
 开发时将构建后的仓库目录作为本地插件添加到 DSH。`pnpm package` 依次执行类型检查、单元测试、构建和打包，输出 `dist/*.tgz`、`dist/*.zip` 和 `dist/SHA256SUMS`。下载发行附件后，可在同一目录下执行 `shasum -a 256 -c SHA256SUMS` 验证两份安装包。
 
 - `src/host` 注册 DSH 会话投影，`src/shared` 保存实时与回放共用的事件处理逻辑。
-- `src/client` 包含 Three.js 场景、回放、会话视图和侧栏。由 `amber.ts` 整理历史，`amberScene.ts` 为原有蜂岛添加交互和动效，`components/Atlas*.tsx` 负责交互。`preferences.ts` 与 `components/SettingsOverlay.tsx` 管理回放和产品设置。
+- `src/client` 包含 Three.js 场景、回放、会话视图和侧栏。由 `amber.ts` 整理历史，`amberScene.ts` 为原有蜂岛添加交互和动效，`components/Atlas*.tsx` 负责交互。`preferences.ts` 与 `components/SettingsOverlay.tsx` 管理回放和产品设置；`themes.ts` 是主题元数据注册表，主题贡献见[主题共建指南](https://github.com/toolsetlink/dsh-hive-link/blob/main/docs/themes.md)。
 - [DSH 组合包开发文档](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)介绍了安装和 profile 机制。
 
 ## English
@@ -102,6 +106,12 @@ Hive Link turns your DeepSeek Harness session into a 3D bee garden. The queen fo
 Under **Plugins**, open the menu next to **Add plugin**, choose the third-party option, and enter `dsh-hive-link`. Open **Hive Link** in a conversation. For the Web profile, run `dsh plugin --profile web add dsh-hive-link`. The plugin needs no API keys and sends no conversation data to third parties.
 
 The **Sunlit Garden** is available in the conversation view and right sidebar. A notice at the top appears when a newer stable build is available on npm. Tap a bee for a little greeting and its work history. Flowers bloom when a bee reads or writes a file. Open the envelope by the door when the bees return. Click the hive for a 100-cell view of the context window, then use **Replay** to visit a chapter or compare the moments before and after compaction. Replay uses a snapshot of recorded events. **Back to live** restores the latest activity.
+
+Open the top-right gear → **Settings** → **Theme** to see the current theme card and the **＋ Build a new theme** entry. The rendering interface for more themes is still being discussed: the goal is for a theme to replace only the visual layer and reuse the same members, tasks and replay data. Start with the [theme guide](https://github.com/toolsetlink/dsh-hive-link/blob/main/docs/themes.md) or [propose a theme](https://github.com/toolsetlink/dsh-hive-link/issues/new?template=theme-proposal.yml&title=%5BTheme%5D%20).
+
+The bottom of Settings also shows the repository address `https://github.com/toolsetlink/dsh-hive-link`. The first time you open Settings, a centered Star dialog invites you to star Hive Link on GitHub — at most twice per browser, 14 days apart. **Maybe later**, close, the backdrop or Esc restarts the 14-day cooldown; **Star on GitHub** or **Don't ask again** stops future prompts.
+
+Compatibility: DSH `0.2.0-rc.2+`, `0.2.1-rc.2+`, `0.2.2-rc.1+` and `0.3.0-rc.2+` (the 0.2.x / 0.3.x series; declared range `>=0.2.0-rc.2 <0.4.0`). Isolated installs and web-load smoke tests passed for `0.2.0-rc.2`, `0.2.1-rc.2`, `0.2.2-rc.1`, `0.3.0-rc.2` and `0.3.0-rc.4` (host route registration and client asset delivery). `remote.session` is an optional seam. History uses a `follow` snapshot + `page` on 0.2.0 / 0.2.1 (follow only for a running session, so an idle Agent is not woken) and `events` from 0.2.2; missing optional projections degrade to empty panels.
 
 Context composition, reserved space and net reductions are estimates. The plugin uses DSH session projections and paginated event history. The optional dsh-context plugin can provide additional detail about skills and injected context.
 

@@ -6,30 +6,19 @@ import {
 } from './model'
 import type { ClientHost } from './store'
 import { asRecord, clamp, formatCompact, textOf } from './utils'
+import {
+  sessionRemoteOf,
+  type HistoryAddress,
+  type HistoryEventLike,
+  type SessionRemoteLike,
+} from './sessionRemote'
 
-export interface HistoryEvent {
-  seq: number
-  time: number
-  type: string
-  data: unknown
-  surfaceOp?: unknown
-}
+export type HistoryEvent = HistoryEventLike
 
-interface HistoryPage {
+export interface HistoryPage {
   cursor: number
   records: { event: HistoryEvent }[]
   hasMore: boolean
-}
-
-interface SessionHistory {
-  events(request: {
-    address: { kind: 'session'; sessionId: string } | {
-      kind: 'subagent'; parentSessionId: string; childSessionId: string; mode: 'unknown'
-    }
-    maxMessages: number
-    throughSeq?: number
-    beforeSeq?: number
-  }, signal: AbortSignal): Promise<{ ok: true; value: HistoryPage } | { ok: false }>
 }
 
 export interface FlightRecord {
@@ -52,25 +41,46 @@ export function treeChangeOf(type: string, value: unknown): FlightRecord['tree']
   if (id && type === 'plugin:timeline/remove') return { id, remove: true }
 }
 
-// Pin the first page's inclusive cursor. Never open an agent, invoke a tool,
-// or keep a copy of the message bodies and tool results in the player.
-export async function* historyPages(client: ClientHost, agent: HiveAgentView, signal: AbortSignal, floor = agent.cut ?? 0) {
-  const remote = (client.get('remote') as { session?: SessionHistory } | undefined)?.session
-  if (!remote) throw new Error('History unavailable')
-  const address = agent.parentId && !agent.isLead
-    ? { kind: 'subagent', parentSessionId: agent.parentId, childSessionId: agent.id, mode: 'unknown' } as const
-    : { kind: 'session', sessionId: agent.id } as const
+// DSH answers history with either a plain page or a RemoteResult wrapper
+// across supported releases. Normalize both and drop malformed records.
+function historyPageOf(value: unknown, fallbackCursor?: number): HistoryPage {
+  let raw = value
+  const wrapper = asRecord(raw)
+  if (wrapper !== null && 'ok' in wrapper) {
+    if (wrapper.ok !== true) throw new Error('History unavailable')
+    raw = wrapper.value
+  }
+  const page = asRecord(raw)
+  if (page === null || !Array.isArray(page.records)) throw new Error('History unavailable')
+  const cursor = typeof page.cursor === 'number' && Number.isInteger(page.cursor) && page.cursor >= -1
+    ? page.cursor : fallbackCursor
+  if (cursor === undefined) throw new Error('History unavailable')
+  const records: { event: HistoryEvent }[] = []
+  for (const item of page.records) {
+    const event = asRecord(asRecord(item)?.event)
+    if (event === null || typeof event.seq !== 'number' || typeof event.time !== 'number' || typeof event.type !== 'string') continue
+    records.push({ event: event as unknown as HistoryEvent })
+  }
+  return { cursor, records, hasMore: page.hasMore === true }
+}
+
+function historyAddressOf(agent: HiveAgentView): HistoryAddress {
+  return agent.parentId && !agent.isLead
+    ? { kind: 'subagent', parentSessionId: agent.parentId, childSessionId: agent.id, mode: 'unknown' }
+    : { kind: 'session', sessionId: agent.id }
+}
+
+async function* modernHistoryPages(remote: SessionRemoteLike, address: HistoryAddress, signal: AbortSignal, floor: number) {
   let throughSeq: number | undefined
   let beforeSeq: number | undefined
   for (;;) {
     signal.throwIfAborted()
-    const result = await remote.events({
+    const result = await remote.events!({
       address, maxMessages: 32,
       ...(throughSeq === undefined ? {} : { throughSeq, beforeSeq }),
     }, signal)
     signal.throwIfAborted()
-    if (!result.ok) throw new Error('History unavailable')
-    const page = result.value
+    const page = historyPageOf(result)
     throughSeq ??= page.cursor
     if (page.cursor !== throughSeq) throw new Error('History changed')
     yield page
@@ -80,6 +90,94 @@ export async function* historyPages(client: ClientHost, agent: HiveAgentView, si
     if (first <= floor) break
     beforeSeq = first
   }
+}
+
+// 0.2.0/0.2.1 have no `events`: open a follow snapshot for its cursor, then
+// page backwards through `page` while holding that cut fixed.
+async function openingSnapshot(remote: SessionRemoteLike, address: HistoryAddress, signal: AbortSignal): Promise<Record<string, unknown>> {
+  if (typeof remote.follow !== 'function') throw new Error('History unavailable')
+  let iterable: AsyncIterable<unknown>
+  try {
+    iterable = remote.follow({ address, maxMessages: 32 }, signal)
+  } catch {
+    throw new Error('History unavailable')
+  }
+  if (iterable === null || typeof iterable !== 'object' || typeof iterable[Symbol.asyncIterator] !== 'function') {
+    throw new Error('History unavailable')
+  }
+  const iterator = iterable[Symbol.asyncIterator]()
+  try {
+    for (;;) {
+      const step = await iterator.next()
+      if (step.done === true) break
+      const frame = asRecord(step.value)
+      if (frame?.type === 'snapshot') return frame
+    }
+  } finally {
+    try { await iterator.return?.() } catch { /* closing the snapshot stream is best-effort */ }
+  }
+  throw new Error('History unavailable')
+}
+
+function lastKnownSeqOf(agent: HiveAgentView): number | undefined {
+  let last: number | undefined
+  for (const event of agent.recent) {
+    if (typeof event.seq === 'number' && Number.isFinite(event.seq)) last = Math.max(last ?? event.seq, event.seq)
+  }
+  return last
+}
+
+async function* legacyHistoryPages(remote: SessionRemoteLike, address: HistoryAddress, agent: HiveAgentView, signal: AbortSignal, floor: number) {
+  let page: HistoryPage
+  const lastSeq = lastKnownSeqOf(agent)
+  // 0.2.0 / 0.2.1 follow activates a cold ordinary Agent when `activate` is
+  // omitted. Only open the follow snapshot for an already-running agent; an
+  // idle one reads passively through `page` at the last projected seq.
+  if (typeof remote.follow === 'function' && (agent.running || lastSeq === undefined)) {
+    page = historyPageOf(await openingSnapshot(remote, address, signal))
+  } else if (typeof remote.page === 'function' && lastSeq !== undefined) {
+    // Last-resort path for a host missing the follow stream: the newest live
+    // ring entry is a valid durable seq to pin the legacy page cut to.
+    page = historyPageOf(await remote.page({ address, maxMessages: 32, throughSeq: lastSeq }, signal), lastSeq)
+  } else if (typeof remote.follow === 'function') {
+    page = historyPageOf(await openingSnapshot(remote, address, signal))
+  } else {
+    throw new Error('History unavailable')
+  }
+  signal.throwIfAborted()
+  const throughSeq = page.cursor
+  let beforeSeq: number | undefined
+  for (;;) {
+    if (page.cursor !== throughSeq) throw new Error('History changed')
+    yield page
+    if (!page.hasMore || typeof remote.page !== 'function') {
+      if (page.hasMore) throw new Error('History unavailable')
+      break
+    }
+    const first = page.records[0]?.event.seq
+    if (first === undefined || first >= (beforeSeq ?? throughSeq + 1)) throw new Error('Invalid page cursor')
+    if (first <= floor) break
+    beforeSeq = first
+    signal.throwIfAborted()
+    page = historyPageOf(await remote.page({ address, maxMessages: 32, throughSeq, beforeSeq }, signal), throughSeq)
+  }
+}
+
+// Pin the first page's inclusive cursor. Never open an agent, invoke a tool,
+// or keep a copy of the message bodies and tool results in the player.
+export async function* historyPages(client: ClientHost, agent: HiveAgentView, signal: AbortSignal, floor = agent.cut ?? 0) {
+  const remote = sessionRemoteOf(client)
+  if (remote === undefined) throw new Error('History unavailable')
+  const address = historyAddressOf(agent)
+  if (typeof remote.events === 'function') {
+    yield* modernHistoryPages(remote, address, signal, floor)
+    return
+  }
+  if (typeof remote.page === 'function') {
+    yield* legacyHistoryPages(remote, address, agent, signal, floor)
+    return
+  }
+  throw new Error('History unavailable')
 }
 
 async function readAgent(client: ClientHost, agent: HiveAgentView, signal: AbortSignal) {
