@@ -52,7 +52,7 @@
 
 ## 兼容基线
 
-主题与 Hive Link 一起支持 DSH `0.2.0-rc.2+`、`0.2.1-rc.2+`、`0.2.2-rc.1+`、`0.3.0-rc.2+` 的 0.2 / 0.3 系列。历史读取在 0.2.0/0.2.1 走 `follow` + `page`，0.2.2+ 走 `events`；不要假设只有最新版本才存在。若某个主题必须使用新版本 DSH 的能力，请在主题说明中写清最低版本。
+主题与 Hive Link 一起支持 DSH `0.2.0-rc.2` 及之后的版本（声明范围 `>=0.2.0-rc.2`，不设上限）。历史读取在 0.2.0/0.2.1 走 `follow` + `page`，0.2.2+ 走 `events`；不要假设只有最新版本才存在。若某个主题必须使用新版本 DSH 的能力，请在主题说明中写清最低版本。
 
 ## English
 
@@ -64,4 +64,4 @@ A theme owns its scene and rendering (Three.js, Canvas 2D, DOM/SVG...), its logo
 
 [Propose a theme](https://github.com/toolsetlink/dsh-hive-link/issues/new?template=theme-proposal.yml&title=%5BTheme%5D%20) first and agree on the interface in the issue. Once accepted, put theme-only files under the agreed `src/client/themes/<id>/`, prefix CSS with `.hvt-<id>-`, ask before adding dependencies or assets, honour reduced motion and fallbacks, and run `pnpm typecheck && pnpm test && pnpm build` before opening a PR. Report theme bugs with the [dedicated issue template](https://github.com/toolsetlink/dsh-hive-link/issues/new?template=theme-bug.yml&title=%5BTheme+bug%5D%20); include DSH/Hive versions, location and WebGL status, and never share private session content.
 
-Supported DSH lines: `0.2.0-rc.2+`, `0.2.1-rc.2+`, `0.2.2-rc.1+`, `0.3.0-rc.2+` (the 0.2.x and 0.3.x series).
+Supported DSH lines: `0.2.0-rc.2` and every later version (declared range `>=0.2.0-rc.2`, with no upper bound).

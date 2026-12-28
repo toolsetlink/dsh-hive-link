@@ -4,6 +4,10 @@
  * 0.2.0 and 0.2.1 expose `page`, 0.2.2+ expose `events`. The namespace is an
  * optional service seam: capture it through a deferred inject when the host
  * provides one, and keep a guarded fallback for older or test contexts.
+ *
+ * DSH 0.4.0 renamed the Cordis associated service key from `remote.session`
+ * to `remote:session` (property access stays `remote.session`). Inject the new
+ * key first and keep the legacy key for hosts that predate the rename.
  */
 export interface HistoryEventLike {
   seq: number
@@ -43,6 +47,9 @@ export interface SessionRemoteLike {
 type ClientLike = { get(name: string): unknown }
 type InjectorLike = { inject(deps: string[], callback: (scope: any) => void | (() => void)): unknown }
 
+/** Service keys for the Session Remote namespace, newest first. */
+const SESSION_SERVICE_KEYS = ['remote:session', 'remote.session'] as const
+
 let bound: SessionRemoteLike | undefined
 
 function recordOf(value: unknown): Record<string, unknown> | null {
@@ -65,7 +72,7 @@ export function asSessionRemote(value: unknown): SessionRemoteLike | undefined {
 /**
  * Resolve the history face for one request. A deferred service seam wins over
  * the guarded root fallback, so an older host that does not expose
- * `remote.session` as an injectable service still gets its root property read.
+ * `remote:session` as an injectable service still gets its root property read.
  */
 export function sessionRemoteOf(client?: ClientLike): SessionRemoteLike | undefined {
   if (bound !== undefined) return bound
@@ -80,22 +87,28 @@ export function sessionRemoteOf(client?: ClientLike): SessionRemoteLike | undefi
  * Register an optional dependency on the Session Remote namespace. The callback
  * may never run on a host without that seam; the root fallback remains. It also
  * never blocks plugin activation because this is not part of `export inject`.
+ * Both the 0.4.0+ service key and the legacy key are attempted; hosts that
+ * normalize one to the other simply invoke both callbacks with the same face.
  */
 export function bindSessionRemote(ctx: InjectorLike): void {
-  try {
-    ctx.inject(['remote', 'remote.session'], scope => {
-      let next: SessionRemoteLike | undefined
-      try {
-        next = asSessionRemote(recordOf(scope?.remote)?.session)
-      } catch {
-        next = undefined
-      }
-      if (next === undefined) return
-      bound = next
-      return () => { if (bound === next) bound = undefined }
-    })
-  } catch {
-    // Deferred injection is best-effort; the guarded fallback above stays usable.
+  for (const key of SESSION_SERVICE_KEYS) {
+    try {
+      ctx.inject(['remote', key], scope => {
+        let next: SessionRemoteLike | undefined
+        try {
+          next = asSessionRemote(recordOf(scope?.remote)?.session)
+        } catch {
+          next = undefined
+        }
+        if (next === undefined) return
+        // A host that still accepts both keys runs both callbacks; keep the
+        // first captured namespace so teardown stays tied to one injection.
+        if (bound === undefined) bound = next
+        return () => { if (bound === next) bound = undefined }
+      })
+    } catch {
+      // Deferred injection is best-effort; the guarded fallback above stays usable.
+    }
   }
 }
 

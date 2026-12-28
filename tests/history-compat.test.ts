@@ -93,24 +93,45 @@ describe('0.2.x history compatibility', () => {
 })
 
 describe('optional remote.session seam', () => {
-  it('captures the namespace through deferred inject and can dispose back to the root fallback', () => {
-    const holder: { dispose?: (() => void) | void } = {}
-    const injected = { events: vi.fn() }
+  type InjectCall = { deps: string[]; callback: (scope: any) => void | (() => void) }
+  function captureInjections() {
+    const calls: InjectCall[] = []
     const ctx = {
       inject: vi.fn((deps: string[], callback: (scope: any) => void | (() => void)) => {
-        expect(deps).toEqual(['remote', 'remote.session'])
-        holder.dispose = callback({ remote: { session: injected } })
+        calls.push({ deps, callback })
       }),
     }
+    return { ctx, calls }
+  }
+
+  it('uses the 0.4.0 remote:session key and disposes back to the root fallback', () => {
+    const { ctx, calls } = captureInjections()
+    const injected = { events: vi.fn() }
     bindSessionRemote(ctx)
-    expect(ctx.inject).toHaveBeenCalledOnce()
+    expect(calls.map(call => call.deps)).toEqual([
+      ['remote', 'remote:session'],
+      ['remote', 'remote.session'],
+    ])
+    const dispose = calls[0]!.callback({ remote: { session: injected } })
+    // A host that normalizes the legacy key runs the second callback too; it
+    // must not rebind an already captured namespace.
+    calls[1]!.callback({ remote: { session: { events: vi.fn() } } })
     expect(sessionRemoteOf()?.events).toBeTypeOf('function')
     const client = { get: () => ({ session: { page: vi.fn() } }) }
     expect(sessionRemoteOf(client)?.events).toBeTypeOf('function')
-    if (typeof holder.dispose === 'function') holder.dispose()
-    resetSessionRemote()
+    if (typeof dispose === 'function') dispose()
     expect(sessionRemoteOf(client)?.events).toBeUndefined()
     expect(sessionRemoteOf(client)?.page).toBeTypeOf('function')
+  })
+
+  it('captures the legacy remote.session key on hosts that never provide the colon key', () => {
+    const { ctx, calls } = captureInjections()
+    const legacy = { page: vi.fn() }
+    bindSessionRemote(ctx)
+    const dispose = calls[1]!.callback({ remote: { session: legacy } })
+    expect(sessionRemoteOf()?.page).toBeTypeOf('function')
+    if (typeof dispose === 'function') dispose()
+    expect(sessionRemoteOf()).toBeUndefined()
   })
 
   it('leaves the root fallback usable when optional injection throws', () => {

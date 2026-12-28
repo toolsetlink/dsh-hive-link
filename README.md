@@ -24,7 +24,7 @@ dsh-hive-link
 
 打开任意会话，点击 **蜂群**。窗口较窄时，从 **更多会话视图** 里查找。也可以在会话右侧栏打开 **蜂群** 标签页。无需配置或 API 密钥。
 
-**首次发布提示**　部分 DSH 版本对新包有 [24 小时等待期](https://dshmarket.com/zh/guides/release-age-wait/)。刚发布时若找不到版本，可以在同一输入框指定 `dsh-hive-link@0.6.1`，或稍后重试。
+**首次发布提示**　部分 DSH 版本对新包有 [24 小时等待期](https://dshmarket.com/zh/guides/release-age-wait/)。刚发布时若找不到版本，可以在同一输入框指定 `dsh-hive-link@0.6.2`，或稍后重试。
 
 **从旧版升级**　先卸载本项目原先的 `@toolsetlink/dsh-hive` 或早期本地开发版，再安装 `dsh-hive-link`，避免重复注册同一会话视图。已保存的 DSH 会话可以继续回放。npm 上的 `dsh-hive` 属于另一款工具。
 
@@ -37,7 +37,7 @@ dsh web
 
 ### 兼容和离线安装
 
-支持 DeepSeek Harness `0.2.0-rc.2+`、`0.2.1-rc.2+`、`0.2.2-rc.1+`、`0.3.0-rc.2+` 的 0.2 / 0.3 系列（声明范围 `>=0.2.0-rc.2 <0.4.0`）。已在隔离环境完成 `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.2-rc.1`、`0.3.0-rc.2` 与 `0.3.0-rc.4` 的安装和 Web 装载验证（host 路由注册、客户端资源下发）。`remote.session` 是可选注入；0.2.0 / 0.2.1 的历史读取使用 `follow` 快照 + `page`（仅运行中的会话会打开 follow，避免唤醒空闲 Agent），0.2.2+ 使用 `events`；缺少可选投影时对应面板留空，不会阻止蜂园打开。3D 画面需要 WebGL 2，无法使用时会显示可点选的成员列表。
+支持 DeepSeek Harness `0.2.0-rc.2` 及之后的版本（声明范围 `>=0.2.0-rc.2`，不设上限；DSH 后续更新时无需跟随发版即可继续加载）。已在隔离环境完成 `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.2-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.4` 与 `0.4.0-rc.1` 的安装和 Web 装载验证（host 路由注册、客户端资源下发）。`remote:session`（属性访问仍为 `remote.session`）是可选注入，并保留旧键回退；0.2.0 / 0.2.1 的历史读取使用 `follow` 快照 + `page`（仅运行中的会话会打开 follow，避免唤醒空闲 Agent），0.2.2+ 使用 `events`；缺少可选投影时对应面板留空，不会阻止蜂园打开。3D 画面需要 WebGL 2，无法使用时会显示可点选的成员列表。
 
 如果 npm 暂时无法连接，下载 [GitHub Releases](https://github.com/toolsetlink/dsh-hive-link/releases/latest) 中的预构建 `.tgz`，在同一个输入框中填写文件的绝对路径。也可解压发行页的 `dsh-hive-link-版本号.zip`，填入解压后的 `dsh-hive-link` 目录绝对路径并保留该目录。GitHub 自动生成的 Source code 压缩包需要自行构建。
 
@@ -136,7 +136,7 @@ Open the top-right gear → **Settings** → **Theme** to see the current theme 
 
 The bottom of Settings also shows the repository address `https://github.com/toolsetlink/dsh-hive-link`. The first time you open Settings, a centered Star dialog invites you to star Hive Link on GitHub — at most twice per browser, 14 days apart. **Maybe later**, close, the backdrop or Esc restarts the 14-day cooldown; **Star on GitHub** or **Don't ask again** stops future prompts.
 
-Compatibility: DSH `0.2.0-rc.2+`, `0.2.1-rc.2+`, `0.2.2-rc.1+` and `0.3.0-rc.2+` (the 0.2.x / 0.3.x series; declared range `>=0.2.0-rc.2 <0.4.0`). Isolated installs and web-load smoke tests passed for `0.2.0-rc.2`, `0.2.1-rc.2`, `0.2.2-rc.1`, `0.3.0-rc.2` and `0.3.0-rc.4` (host route registration and client asset delivery). `remote.session` is an optional seam. History uses a `follow` snapshot + `page` on 0.2.0 / 0.2.1 (follow only for a running session, so an idle Agent is not woken) and `events` from 0.2.2; missing optional projections degrade to empty panels.
+Compatibility: DSH `0.2.0-rc.2` and every later version (declared range `>=0.2.0-rc.2`, with no upper bound, so DSH updates no longer require a matching Hive Link release). Isolated installs and web-load smoke tests passed for `0.2.0-rc.2`, `0.2.1-rc.2`, `0.2.2-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.4` and `0.4.0-rc.1` (host route registration and client asset delivery). `remote:session` (still read as `remote.session`) is an optional seam with a legacy-key fallback. History uses a `follow` snapshot + `page` on 0.2.0 / 0.2.1 (follow only for a running session, so an idle Agent is not woken) and `events` from 0.2.2; missing optional projections degrade to empty panels.
 
 ### Colony overview
 
