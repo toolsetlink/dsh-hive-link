@@ -246,10 +246,12 @@ function registerGlobalOverview(ctx: ClientCtx): () => void {
 }
 
 /**
- * Put Hive's single native Config field on the DSH Settings page. DSH's
- * Settings navigation is driven by `settings.section`; the Plugins page can
- * claim the same entry through its module name without a second card.
- * Everything is registered only while DSH serves the bundle's config form.
+ * Put Hive's native Config fields on the DSH Settings page and on the Plugins
+ * page. DSH's Settings navigation is driven by `settings.section`; from 0.4.0
+ * the Plugins page can claim that entry for the bundle row instead of showing
+ * it on the bundle's Settings tab, so the card is also registered as the
+ * bundle form. Everything is registered only while DSH serves the bundle's
+ * config form.
  */
 function registerConfigCard(ctx: ClientCtx): () => void {
   const forms = ctx.get('configForms') as ConfigForms | undefined
@@ -279,6 +281,16 @@ function registerConfigCard(ctx: ClientCtx): () => void {
           id: 'dsh-hive-link',
           locale: NS,
         }, HiveNavIcon)))
+        // DSH 0.4.0 claims a `settings.section` entry for the bundle row whose
+        // module matches the registering package, so the Plugins page no longer
+        // embeds the card in the bundle's Settings tab. Register the same card as
+        // the bundle form as well; older hosts ignore the undeclared slot.
+        add(ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
+          name: 'plugins.bundle.config',
+          key: 'dsh-hive-link',
+          locale: NS,
+          inject: () => ({ t: ctx.locale.bind(NS), scope }),
+        }, ConfigCard)))
       } catch (error) {
         console.warn('dsh-hive-link: settings config section failed to register', error)
       }
