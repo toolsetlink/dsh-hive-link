@@ -42,7 +42,7 @@ describe('Task comb cells (D)', () => {
     for (const key of ['hud.cell.todo', 'hud.cell.inProgress', 'hud.cell.completed', 'hud.cell.blocked']) {
       expect(DICT_ZH[key]).toBeTruthy()
     }
-    expect(DICT_ZH['hud.expandTasks']).toContain('{count}')
-    expect(DICT_ZH['hud.tasksExpanded']).toContain('{count}')
+    expect(DICT_ZH['hud.expandTasks.one']).toContain('{count}')
+    expect(DICT_ZH['hud.tasksExpanded.other']).toContain('{count}')
   })
 })

@@ -1,5 +1,6 @@
 import { Fragment, createElement as h, useEffect, useRef, useState } from 'react'
 import { MAX_DISPLAY_TASKS, TASK_PAGE_SIZE, isStalled, type SwarmSnapshot, type Translate } from '../../model'
+import { plural } from '../../i18n'
 import { formatCompact } from '../../utils'
 import { GardenIcon, GardenMark } from '../GardenView'
 import { IconArrow } from '../../icons'
@@ -133,10 +134,10 @@ export function TaskBoard({ snapshot, t, now, sessionId, selectedId, pick }: {
           </div>
           {hiddenTasks > 0 ? (
             <button type="button" className="hv-board-more" aria-expanded={pageExpanded} onClick={expand}>
-              {t('hud.expandTasks', { count: hiddenTasks })}
+              {plural(t, 'hud.expandTasks', hiddenTasks)}
             </button>
           ) : (
-            <p className="hv-settings-sr" role="status" aria-live="polite">{t('hud.tasksExpanded', { count: totalTasks })}</p>
+            <p className="hv-settings-sr" role="status" aria-live="polite">{plural(t, 'hud.tasksExpanded', totalTasks)}</p>
           )}
         </>
       )}

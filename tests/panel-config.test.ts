@@ -46,22 +46,26 @@ afterEach(() => {
 })
 
 describe('Hive native configuration schema', () => {
-  it('declares six volatile fields with the documented defaults', () => {
-    expect(Object.keys(Config.dict ?? {})).toEqual(['sidebarPanel', 'sidebarIcon', 'sound', 'volume', 'replaySpeed', 'theme'])
+  it('declares five volatile fields with the documented defaults', () => {
+    // D11: the theme is not part of DSH configuration, so it has no schema field.
+    expect(Object.keys(Config.dict ?? {})).toEqual(['sidebarPanel', 'sidebarIcon', 'sound', 'volume', 'replaySpeed'])
     const dict = Config.dict as Record<string, { type?: string; meta?: { default?: unknown; volatile?: boolean; description?: string } }>
     expect(dict.sidebarPanel?.meta).toMatchObject({ default: true, volatile: true })
     expect(dict.sidebarIcon?.meta).toMatchObject({ default: 'garden', volatile: true })
     expect(dict.sound?.meta).toMatchObject({ default: false, volatile: true })
     expect(dict.volume?.meta).toMatchObject({ default: 0.6, volatile: true })
     expect(dict.replaySpeed?.meta).toMatchObject({ default: 1, volatile: true })
-    expect(dict.theme?.meta).toMatchObject({ default: 'sunlit-garden', volatile: true })
-    expect(dict.volume?.meta?.description).toContain('0–1')
+    expect(dict.volume?.meta?.description).toContain('0 to 1')
     const resolved = Config({}) as unknown as Record<string, { get(): unknown }>
     expect(resolved.sound?.get()).toBe(false)
     expect(resolved.volume?.get()).toBe(0.6)
-    expect(resolved.theme?.get()).toBe('sunlit-garden')
     // The guide state is local-only: it must never appear in the schema.
     expect(dict.guideDone).toBeUndefined()
+    // Older hosts render these descriptions in DSH's own form, so they must be
+    // language-neutral English: no CJK anywhere in the schema copy.
+    for (const [key, field] of Object.entries(dict)) {
+      expect(`${key}:${field?.meta?.description ?? ''}`).not.toMatch(/[\u4e00-\u9fff]/)
+    }
   })
 })
 
@@ -69,8 +73,8 @@ describe('Config snapshot parsing', () => {
   it('reads plain, volatile, missing and explicit values', () => {
     expect(settingsOf(undefined)).toEqual(DEFAULT_SETTINGS)
     expect(settingsOf({})).toEqual(DEFAULT_SETTINGS)
-    expect(settingsOf({ sidebarPanel: false, sidebarIcon: 'mono', sound: true, volume: 0.3, replaySpeed: 4, theme: 'sunlit-garden' }))
-      .toEqual({ sidebarPanel: false, sidebarIcon: 'mono', sound: true, volume: 0.3, replaySpeed: 4, theme: 'sunlit-garden' })
+    expect(settingsOf({ sidebarPanel: false, sidebarIcon: 'mono', sound: true, volume: 0.3, replaySpeed: 4 }))
+      .toEqual({ sidebarPanel: false, sidebarIcon: 'mono', sound: true, volume: 0.3, replaySpeed: 4 })
     expect(settingsOf({
       sidebarPanel: { get: () => false },
       volume: { get: () => ({ get: () => 0.25 }) },
@@ -84,7 +88,6 @@ describe('Config snapshot parsing', () => {
     expect(settingsOf({ volume: 'loud' }).volume).toBe(0.6)
     expect(settingsOf({ volume: Number.NaN }).volume).toBe(0.6)
     expect(settingsOf({ sidebarIcon: 'rainbow' }).sidebarIcon).toBe('garden')
-    expect(settingsOf({ theme: 'sunset' }).theme).toBe('sunlit-garden')
     expect(settingsOf({ replaySpeed: 7 }).replaySpeed).toBe(7)
   })
 

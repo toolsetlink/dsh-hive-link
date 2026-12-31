@@ -62,7 +62,7 @@ export function TrendChart({ data, t }: { data: HiveOverviewResult; t: Translate
               const showLabel = trend.length <= 10 || index === 0 || index === trend.length - 1 || index % Math.ceil(trend.length / 7) === 0
               return (
                 <div key={point.key} className={`hv-ov-trend-col${point.outTokens === max && point.outTokens > 0 ? ' is-peak' : ''}`}
-                  title={plural(t, 'overview.trend.tooltip', point.hives, { date: point.full, honey: formatInt(point.outTokens), tools: point.toolCalls, hives: point.hives })}>
+                  title={plural(t, 'overview.trend.tooltip', point.hives, { date: point.full, honey: formatInt(point.outTokens), tools: plural(t, 'overview.tools.count', point.toolCalls), hives: point.hives })}>
                   <div className="hv-ov-trend-plot"><i style={{ height: `${height}%` }} /></div>
                   <span className="hv-ov-trend-label">{showLabel ? point.label : ''}</span>
                 </div>

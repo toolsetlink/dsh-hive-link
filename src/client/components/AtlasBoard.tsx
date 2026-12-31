@@ -82,6 +82,13 @@ function Comb({ facts, t, trace, at, go }: Props) {
   for (const kind of cells) counts.set(kind, (counts.get(kind) ?? 0) + 1)
   const selected = pinned === undefined ? undefined : parts.find(part => part.kind === pinned)
   const nameOf = (kind: Cell): string => t(kind === 'free' && facts.reserve !== undefined ? 'amber.headroom' : 'atlas.comb.' + kind)
+  // Product G wants the six documented rows always present; a row the host does
+  // not measure shows「—」and its explanation instead of disappearing.
+  const LEGEND: Cell[] = ['system', 'tools', 'injection', 'message', 'free', 'reserve']
+  const tokensOf = (kind: Cell): number | undefined => parts.find(part => part.kind === kind)?.tokens
+  const rows = parts.length === 0
+    ? LEGEND.map(kind => ({ kind, tokens: undefined as number | undefined }))
+    : LEGEND.map(kind => ({ kind, tokens: tokensOf(kind) }))
   return <>
     <div className="ha-comb" title={t('amber.cell')}>
       <svg viewBox="0 0 105 89" width="108" aria-hidden="true">
@@ -104,25 +111,25 @@ function Comb({ facts, t, trace, at, go }: Props) {
     <div className="ha-key" role="group" aria-label={t('atlas.comb.legend')}
       onPointerLeave={() => { setFocus(undefined); setPinned(undefined) }}
       onKeyDown={event => { if (event.key === 'Escape' && pinned !== undefined) { setPinned(undefined); event.stopPropagation() } }}>
-      {parts.map(({ kind, tokens }) => {
+      {rows.map(({ kind, tokens }) => {
         const expanded = pinned === kind
         return (
           <div key={kind} className={expanded ? 'is-pinned' : undefined}
-            title={kind === 'reserve' ? t('amber.reserveHint') : formatInt(tokens)}>
+            title={kind === 'reserve' ? t('amber.reserveHint') : tokens === undefined ? t('amber.comb.hint.' + kind) : formatInt(tokens)}>
             <button type="button" aria-expanded={expanded} aria-controls={expanded ? 'ha-comb-expand' : undefined}
               onPointerEnter={() => setFocus(kind)}
               onClick={() => setPinned(expanded ? undefined : kind)}
               onFocus={() => setFocus(kind)}>
               <span className="ha-key-name"><i className={'ha-cell is-' + kind} />{nameOf(kind)}</span>
-              <span className="ha-key-tokens">{formatCompact(tokens)}</span>
+              <span className="ha-key-tokens">{tokens === undefined ? '—' : formatCompact(tokens)}</span>
             </button>
             {expanded ? (
               <p className="ha-key-expand" id="ha-comb-expand">
                 {t('amber.comb.expand', {
                   name: nameOf(kind),
                   cells: counts.get(kind) ?? 0,
-                  pct: total > 0 ? Math.round(tokens / total * 100) : 0,
-                  tokens: formatInt(tokens),
+                  pct: tokens !== undefined && total > 0 ? Math.round(tokens / total * 100) : 0,
+                  tokens: tokens === undefined ? '—' : formatInt(tokens),
                 })}
                 <span>{t('amber.comb.hint.' + kind)}</span>
                 {kind === 'reserve' ? <span>{t('amber.reserveHint')}</span> : null}

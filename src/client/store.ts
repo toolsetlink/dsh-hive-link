@@ -1,4 +1,5 @@
 import type { HiveEvent } from '../shared/hive'
+import { plural } from './i18n'
 import {
   COMBO_WINDOW_MS,
   FRENZY_COMBO,
@@ -311,7 +312,7 @@ export class SwarmStore {
     if (this.expeditionAnnounced) return
     this.expeditionAnnounced = true
     const workers = Math.max(0, family.agents.length - 1)
-    this.pushBroadcast(now, this.t('ticker.expedition', { count: workers }), 'epic')
+    this.pushBroadcast(now, plural(this.t, 'ticker.expedition', workers), 'epic')
     this.emitSignal({ type: 'ceremony', at: now, ceremony: 'expedition' })
   }
 

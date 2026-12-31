@@ -58,7 +58,7 @@ export function ConfigCard({ t, scope }: { t: Translate; scope: ConfigScope }) {
   const migration = getMigrationReport()
   const capabilities = inspectCapabilities()
   const bundle = bundleSizeOf()
-  const theme = themeOf(settings.theme) ?? themeOf(CURRENT_THEME_ID)
+  const theme = themeOf(CURRENT_THEME_ID)
 
   const persist = async (key: HiveSettingKey, value: unknown): Promise<boolean> => {
     if (typeof scope.set !== 'function') {

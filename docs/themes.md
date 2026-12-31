@@ -1,6 +1,6 @@
 # 主题共建指南 · Build a Hive theme
 
-晴昼蜂园（Sunlit Garden）是 Hive Link 目前唯一内置的主题。在右上角齿轮 → **设置** → **主题** 里，当前主题卡旁边的 **＋ 共建新主题** 会回到这里。我们想看到更多主题——比如一支用无人机编队来表现蜂群的「无人机蜂园」——同时保持 Hive 的核心结构不变。
+晴昼蜂园（Sunlit Garden）是 Hive Link 目前唯一内置的主题。在 **DSH 设置 → 蜂群设置 → 主题** 里，当前主题卡旁边的 **＋ 共建新主题** 会回到这里。我们想看到更多主题——比如一支用无人机编队来表现蜂群的「无人机蜂园」——同时保持 Hive 的核心结构不变。
 
 **入口**：[提个主题想法](https://github.com/toolsetlink/dsh-hive-link/issues/new?template=theme-proposal.yml&title=%5BTheme%5D%20) · [报告主题问题](https://github.com/toolsetlink/dsh-hive-link/issues/new?template=theme-bug.yml&title=%5BTheme+bug%5D%20) · [主题问题与进展](https://github.com/toolsetlink/dsh-hive-link/issues?q=is%3Aissue+theme)
 
@@ -17,7 +17,7 @@
 - `src/host/`：DSH 会话投影与版本路由；
 - `src/shared/hive.ts`、`src/shared/fold.ts`：DSH 事件到蜂群状态的语义与 wire schema；
 - `src/client/model.ts`、`store.ts`、`replay.ts`、`amber.ts`：成员家族、任务、历史与回放数据；
-- `src/client/themes.ts` 的 `HiveThemeMeta` 契约与设置弹层结构（卡片元数据可以增补，设置弹层本身由项目维护）。
+- `src/client/themes.ts` 的 `HiveThemeMeta` 契约与设置卡（`ConfigCard.tsx`）结构（卡片元数据可以增补，设置卡本身由项目维护）。
 
 主题消费同一份 `SwarmSnapshot`、`t`、选中状态和回放状态，只替换渲染层。一个无人机主题不需要复制或修改数据、回放或 host 逻辑。
 
@@ -65,7 +65,7 @@
 
 ## English
 
-Hive Link ships one built-in theme, Sunlit Garden (晴昼蜂园). In the top-right gear → **Settings** → **Theme**, the current theme card sits beside a **＋ Build a new theme** card that leads here. We want more looks — for example a drone-swarm garden — without changing Hive's shared core.
+Hive Link ships one built-in theme, Sunlit Garden (晴昼蜂园). In **DSH Settings → Hive Link settings → Theme** the current theme card sits beside a **＋ Build a new theme** card that leads here (the card is read-only; 0.7.0 has no theme switcher). We want more looks — for example a drone-swarm garden — without changing Hive's shared core.
 
 **Current scope:** 0.7.0 keeps the settings card and the contribution entry; the version matches `package.json`. `themes.ts` only holds card metadata, and **there is no third-party render registration API yet** — adding metadata changes the settings preview only, never how the garden renders. The Sunlit Garden is drawn across [`components/AtlasView.tsx`](../src/client/components/AtlasView.tsx), [`components/AtlasBoard.tsx`](../src/client/components/AtlasBoard.tsx), [`components/AtlasTimeline.tsx`](../src/client/components/AtlasTimeline.tsx), [`garden.ts`](../src/client/garden.ts), [`flight.ts`](../src/client/flight.ts), [`amber.ts`](../src/client/amber.ts) and [`styles.css`](../src/client/styles.css); `components/HiveView.tsx` and `components/GardenView.tsx` still exist as the conversation shell and stage container, but they are no longer the only rendering layer. Please open an issue to agree on the rendering boundary before editing shared entry points. The goal remains that a theme replaces the rendering layer only.
 

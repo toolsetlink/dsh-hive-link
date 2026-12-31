@@ -1,4 +1,4 @@
-import { clampNum, asRecord, numOf, textOf } from '../shared/value'
+import { clampNum, asRecord, numOf } from '../shared/value'
 import { HIVE_VERSION } from './version'
 import { CURRENT_THEME_ID, themeOf, type HiveThemeMeta } from './themes'
 import { readLocal, writeLocal } from './utils'
@@ -18,7 +18,7 @@ export const HIVE_SIDEBAR_ICONS = ['garden', 'honeycomb', 'mono'] as const
 export type HiveSidebarIcon = typeof HIVE_SIDEBAR_ICONS[number]
 
 /** Volatile keys the settings card can write. Order is the card's reset order. */
-export const HIVE_SETTING_KEYS = ['sidebarPanel', 'sidebarIcon', 'sound', 'volume', 'replaySpeed', 'theme'] as const
+export const HIVE_SETTING_KEYS = ['sidebarPanel', 'sidebarIcon', 'sound', 'volume', 'replaySpeed'] as const
 export type HiveSettingKey = typeof HIVE_SETTING_KEYS[number]
 
 export const DEFAULT_VOLUME = 0.6
@@ -31,7 +31,6 @@ export interface HiveSettings {
   sound: boolean
   volume: number
   replaySpeed: number
-  theme: string
 }
 
 /** Documented defaults; also the comparison base for the one-time migration. */
@@ -41,7 +40,6 @@ export const DEFAULT_SETTINGS: HiveSettings = {
   sound: DEFAULT_SOUND,
   volume: DEFAULT_VOLUME,
   replaySpeed: DEFAULT_REPLAY_SPEED,
-  theme: CURRENT_THEME_ID,
 }
 
 /**
@@ -67,7 +65,6 @@ function fieldOf(record: Record<string, unknown> | null, key: string): unknown {
 export function settingsOf(value: unknown): HiveSettings {
   const record = asRecord(unwrap(value))
   const icon = fieldOf(record, 'sidebarIcon')
-  const theme = textOf(fieldOf(record, 'theme'))
   return {
     sidebarPanel: fieldOf(record, 'sidebarPanel') !== false,
     sidebarIcon: typeof icon === 'string' && (HIVE_SIDEBAR_ICONS as readonly string[]).includes(icon)
@@ -76,7 +73,6 @@ export function settingsOf(value: unknown): HiveSettings {
     sound: fieldOf(record, 'sound') === true,
     volume: clampNum(fieldOf(record, 'volume'), 0, 1, DEFAULT_VOLUME),
     replaySpeed: numOf(fieldOf(record, 'replaySpeed')) ?? DEFAULT_REPLAY_SPEED,
-    theme: theme !== undefined && themeOf(theme) !== undefined ? theme : CURRENT_THEME_ID,
   }
 }
 
@@ -159,7 +155,7 @@ function publish(next: HiveSettings): void {
   rememberSidebarIcon(next.sidebarIcon)
   if (next.sidebarPanel === settings.sidebarPanel && next.sidebarIcon === settings.sidebarIcon &&
     next.sound === settings.sound && next.volume === settings.volume &&
-    next.replaySpeed === settings.replaySpeed && next.theme === settings.theme) return
+    next.replaySpeed === settings.replaySpeed) return
   settings = next
   for (const listener of [...settingsListeners]) listener()
 }
@@ -288,9 +284,9 @@ export async function setHiveSetting<K extends HiveSettingKey>(key: K, value: Hi
   return ok
 }
 
-/** Resolve the configured theme, falling back to the built-in one. */
+/** The theme is not part of DSH configuration (D11): the card is read-only. */
 export function hiveTheme(): HiveThemeMeta {
-  return themeOf(settings.theme) ?? themeOf(CURRENT_THEME_ID) ?? { id: CURRENT_THEME_ID, nameKey: 'theme.name', taglineKey: 'theme.sunlit.tagline', mark: 'garden' }
+  return themeOf(CURRENT_THEME_ID) ?? { id: CURRENT_THEME_ID, nameKey: 'theme.name', taglineKey: 'theme.sunlit.tagline', mark: 'garden' }
 }
 
 /** Test seam: drop the bridge and the cached settings. */
