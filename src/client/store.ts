@@ -452,6 +452,7 @@ export class SwarmStore {
       peakAgents: this.peakAgents,
       observed: this.everActive || family.totals.assistantMessages > 0,
       broadcasts: this.broadcasts,
+      ...(family.viewVersion === undefined ? {} : { viewVersion: family.viewVersion }),
       ...(family.firstAt === undefined ? {} : { firstAt: family.firstAt }),
       ...(family.lastAt === undefined ? {} : { lastAt: family.lastAt }),
       eventTimes: recentTimes,

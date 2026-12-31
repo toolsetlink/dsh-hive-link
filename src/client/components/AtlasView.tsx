@@ -7,7 +7,7 @@ import { AtlasTimeline } from './AtlasTimeline'
 import { contextFactsOf, readOutline, type AtlasProjectionValues } from '../atlas'
 import { amberReport, buildAmber, fieldAt, homecomingOf, lastAt, pointAt, readAmberAgent, type AgentLog, type AmberTape } from '../amber'
 import type { AmberScene } from '../amberScene'
-import type { SwarmSnapshot } from '../model'
+import { replayKeyOf, type SwarmSnapshot } from '../model'
 import { asRecord } from '../utils'
 
 interface AtlasViewProps extends HiveViewProps {
@@ -114,9 +114,10 @@ export function SunlitGarden({ client, sessionId = '', useProjection, sidebar = 
   const player = useReplay<AmberTape>(live)
   const { clock, snapshot } = player
   const history = useHistory(client, live)
+  const replayKey = replayKeyOf(live.agents)
   const prepared = useMemo(() => !clock && live.agents.length
     ? buildAmber(live, history.logs, t, { outline: projections.outline }) : null,
-    [history.logs, live, t, projections.outline, !!clock])
+    [history.logs, replayKey, t, projections.outline, !!clock])
   // A replay owns the exact trace and chapter index it started with.
   const tape = player.tape ?? prepared
   const at = clock ? player.position : Infinity

@@ -32,7 +32,8 @@ export interface OverviewService {
 interface CachedSummary {
   summary: HiveOverviewSession
   createdAt: number
-  live: boolean
+  /** When this summary was read, used to reuse live sessions inside one TTL. */
+  readAt: number
 }
 
 const scanTtl = 15000
@@ -40,14 +41,30 @@ const errorBackoff = 5000
 const maxSessions = 250
 const concurrency = 4
 
+/** Thrown when one session read outlives its share of the scan budget. */
+class ScanTimeout extends Error {}
+
+export interface OverviewLimits {
+  /** Time one session may take before it is reported as stalled. */
+  sessionBudgetMs?: number
+  /** Time a whole scan may take before remaining sessions are skipped. */
+  scanBudgetMs?: number
+}
+
 /**
  * Lazy, in-memory overview collector. It reads the persisted Session logs that
  * DSH already owns (never a private copy of chat text) and keeps only compact
  * per-day counts. A scan fills the cache progressively so the page can render
  * partial colonies immediately while the rest are being counted.
  */
-export function createOverviewService(query: OverviewSessionQuery, now: () => number = Date.now): OverviewService {
+export function createOverviewService(
+  query: OverviewSessionQuery,
+  now: () => number = Date.now,
+  limits: OverviewLimits = {},
+): OverviewService {
   const cache = new Map<string, CachedSummary>()
+  const sessionBudgetMs = limits.sessionBudgetMs ?? 1500
+  const scanBudgetMs = limits.scanBudgetMs ?? 8000
   let inflight: Promise<void> | undefined
   let lastScan = 0
   let generatedAt = 0
@@ -55,10 +72,13 @@ export function createOverviewService(query: OverviewSessionQuery, now: () => nu
   let total = 0
   let failed = 0
   let truncated = false
+  let stalledSessions = 0
+  let fullReads = 0
   let lastError: string | undefined
 
   async function scan(): Promise<void> {
     lastError = undefined
+    const deadline = now() + scanBudgetMs
     let records: readonly OverviewSessionRecord[]
     try {
       records = await query.listSessions()
@@ -74,6 +94,8 @@ export function createOverviewService(query: OverviewSessionQuery, now: () => nu
     let index = 0
     let completed = 0
     let failures = 0
+    let stalled = 0
+    let reads = 0
 
     async function worker(): Promise<void> {
       while (index < targets.length) {
@@ -82,27 +104,53 @@ export function createOverviewService(query: OverviewSessionQuery, now: () => nu
         if (record === undefined) continue
         const header = record.header
         const cached = cache.get(header.id)
-        const reusable = cached !== undefined
-          && !record.live
+        const sameSession = cached !== undefined
           && cached.createdAt === header.createdAt
           && cached.summary.cwd === header.cwd
+        // Live sessions used to be re-read on every scan. Reuse them inside the
+        // same TTL instead: the front end polls while warming, so this is the
+        // difference between one read and six.
+        const reusable = sameSession && (!record.live || now() - cached.readAt < scanTtl)
         if (!reusable) {
+          const budget = Math.min(sessionBudgetMs, deadline - now())
+          if (budget <= 0) {
+            stalled += 1
+            completed += 1
+            scanned = completed
+            continue
+          }
           try {
-            const snapshot = await query.readSession(header.id)
+            const snapshot = await readWithin(header.id, budget)
             const summary = summarizeHiveSession(
               { ...snapshot.session, id: header.id },
               snapshot.inheritedEventCount,
               snapshot.events,
             )
+            reads += 1
             if (summary === null) cache.delete(header.id)
-            else cache.set(header.id, { summary, createdAt: snapshot.session.createdAt, live: record.live })
-          } catch {
-            failures += 1
+            else cache.set(header.id, { summary, createdAt: snapshot.session.createdAt, readAt: now() })
+          } catch (error) {
+            if (error instanceof ScanTimeout) stalled += 1
+            else failures += 1
             failed = failures
           }
         }
         completed += 1
         scanned = completed
+      }
+    }
+
+    async function readWithin(id: string, budget: number): Promise<OverviewReadSnapshot> {
+      let timer: ReturnType<typeof setTimeout> | undefined
+      try {
+        return await Promise.race([
+          query.readSession(id),
+          new Promise<never>((_resolve, reject) => {
+            timer = setTimeout(() => reject(new ScanTimeout()), budget)
+          }),
+        ])
+      } finally {
+        if (timer !== undefined) clearTimeout(timer)
       }
     }
 
@@ -117,6 +165,8 @@ export function createOverviewService(query: OverviewSessionQuery, now: () => nu
     }
     scanned = targets.length
     failed = failures
+    stalledSessions = stalled
+    fullReads = reads
     lastScan = now()
     generatedAt = lastScan
   }
@@ -144,6 +194,8 @@ export function createOverviewService(query: OverviewSessionQuery, now: () => nu
         total,
         failed,
         truncated,
+        stalledSessions,
+        fullReads,
         ...(lastError === undefined ? {} : { lastError }),
       })
     },

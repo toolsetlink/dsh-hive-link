@@ -13,6 +13,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { AmberGarden } from './AtlasView'
 import { createPortal } from 'react-dom'
 import { soundHub } from '../audio'
+import { isSupportedViewVersion } from '../../shared/hive'
 import type { useReplay } from './Replay'
 import { UpdateNotice } from './UpdateNotice'
 import { NS } from '../i18n'
@@ -365,6 +366,9 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
   const tickerRows = snapshot.broadcasts.slice(-12).reverse()
   const latest = snapshot.broadcasts.at(-1)
   const warningItems: { key: string; tone: 'warn' | 'error'; text: string }[] = []
+  if (snapshot.viewVersion !== undefined && !isSupportedViewVersion(snapshot.viewVersion)) {
+    warningItems.push({ key: 'view-version', tone: 'warn', text: t('alert.viewVersion', { v: snapshot.viewVersion }) })
+  }
   for (const agent of snapshot.agents) {
     if (isStalled(agent, now)) warningItems.push({ key: `stalled-${agent.id}`, tone: 'warn', text: t('alert.stalled', { agent: agent.displayName }) })
   }

@@ -107,12 +107,13 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "check:compat": "node scripts/check-compatibility.mjs",
+    "i18n:check": "node scripts/check-i18n.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:bench": "vitest run tests/bench",
     "lint": "biome lint .",
     "typecheck": "tsc --noEmit",
-    "package": "pnpm check:compat && pnpm typecheck && pnpm test && pnpm build && node scripts/package.mjs"
+    "package": "pnpm check:compat && pnpm i18n:check && pnpm typecheck && pnpm test && pnpm build && node scripts/package.mjs"
   },
   "dsh": {
     "bundle": {

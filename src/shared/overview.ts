@@ -146,6 +146,10 @@ export interface HiveOverviewResult {
   total: number
   failed: number
   truncated: boolean
+  /** Sessions whose read hit the per-session or per-scan time budget. */
+  stalledSessions: number
+  /** Sessions re-read in full because the host exposes no incremental cursor. */
+  fullReads: number
   lastError?: string
   lastActivityAt: number
   totals: HiveOverviewTotals
@@ -166,6 +170,8 @@ export interface HiveOverviewSnapshotMeta {
   total: number
   failed: number
   truncated: boolean
+  stalledSessions: number
+  fullReads: number
   lastError?: string
 }
 
@@ -593,6 +599,8 @@ export function aggregateHiveOverview(
     total: meta.total,
     failed: meta.failed,
     truncated: meta.truncated,
+    stalledSessions: meta.stalledSessions,
+    fullReads: meta.fullReads,
     ...(meta.lastError === undefined ? {} : { lastError: meta.lastError }),
     lastActivityAt,
     totals,

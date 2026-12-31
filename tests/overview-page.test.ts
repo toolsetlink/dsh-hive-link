@@ -10,7 +10,7 @@ const t = (key: string, params: Record<string, string | number> = {}) =>
 
 function result(overrides: Partial<HiveOverviewResult> = {}): HiveOverviewResult {
   return {
-    range: '30d', generatedAt: Date.now(), warming: false, scanned: 3, total: 3, failed: 0, truncated: false,
+    range: '30d', generatedAt: Date.now(), warming: false, scanned: 3, total: 3, failed: 0, truncated: false, stalledSessions: 0, fullReads: 0,
     lastActivityAt: Date.now(),
     totals: {
       hives: 2, workers: 1, sessions: 3, outTokens: 25000, inTokens: 12000,
