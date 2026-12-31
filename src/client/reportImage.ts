@@ -197,7 +197,7 @@ export async function reportImageBlob(snapshot: SwarmSnapshot, t: Translate): Pr
     g.fillStyle = MUTED
     g.font = `500 16px ${SANS}`
     const line = t('report.mvpLine', { tokens: formatCompact(mvp.tokensOut), tools: mvp.toolCalls })
-    wrapLines(g, line, 472, 2).forEach((row, i) => g.fillText(row, 94, lowerTop + 89 + i * 25))
+    wrapLines(g, line, 472, 2).forEach((row, i) => { g.fillText(row, 94, lowerTop + 89 + i * 25) })
   } else {
     g.fillStyle = MUTED
     g.font = `500 22px ${SERIF}`

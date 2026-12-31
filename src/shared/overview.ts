@@ -188,15 +188,27 @@ function emptyDay(): HiveOverviewDay {
 
 function dayOf(days: Record<string, HiveOverviewDay>, time: number): HiveOverviewDay {
   const key = overviewDayKey(time)
-  return days[key] ?? (days[key] = emptyDay())
+  const existing = days[key]
+  if (existing !== undefined) return existing
+  const created = emptyDay()
+  days[key] = created
+  return created
 }
 
 function toolCountOf(day: HiveOverviewDay, tool: string): HiveOverviewToolCount {
-  return day.tools[tool] ?? (day.tools[tool] = { calls: 0, errors: 0 })
+  const existing = day.tools[tool]
+  if (existing !== undefined) return existing
+  const created: HiveOverviewToolCount = { calls: 0, errors: 0 }
+  day.tools[tool] = created
+  return created
 }
 
 function fileCountOf(day: HiveOverviewDay, path: string): HiveOverviewFileCount {
-  return day.files[path] ?? (day.files[path] = { reads: 0, writes: 0 })
+  const existing = day.files[path]
+  if (existing !== undefined) return existing
+  const created: HiveOverviewFileCount = { reads: 0, writes: 0 }
+  day.files[path] = created
+  return created
 }
 
 function parsedArgs(value: unknown): Record<string, unknown> | null {

@@ -85,7 +85,7 @@ function measure(raw: HistoryEvent): Measure | undefined {
 
 function filePaths(tool: string, value: unknown): string[] | undefined {
   if (typeof value !== 'string') return
-  let args
+  let args: Record<string, unknown> | null
   try { args = asRecord(JSON.parse(value)) } catch { return }
   if (!args) return
   if (/apply_patch/i.test(tool)) {

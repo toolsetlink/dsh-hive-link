@@ -58,7 +58,7 @@ const oneOf = (...values: readonly string[]): Check => (value, path) => {
 
 const arrayOf = (check: Check): Check => (value, path) => {
   if (!Array.isArray(value)) invalid(path, 'an array')
-  value.forEach((item, index) => check(item, `${path}[${index}]`))
+  value.forEach((item, index) => { check(item, `${path}[${index}]`) })
 }
 
 const recordOf = (check: Check): Check => (value, path) => {
