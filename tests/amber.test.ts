@@ -363,7 +363,7 @@ describe('Context comb segmentation (G)', () => {
   })
 
   it('has copy for every segment and the expansion row', () => {
-    const dict = JSON.parse(readFileSync(new URL('../locale/ui.zh.json', import.meta.url), 'utf8')) as Record<string, string>
+    const dict = JSON.parse(readFileSync(new URL('../src/client/dict/zh.json', import.meta.url), 'utf8')) as Record<string, string>
     for (const kind of ['system', 'tools', 'injection', 'message', 'free', 'reserve', 'used']) {
       expect(dict[`atlas.comb.${kind}`]).toBeTruthy()
       expect(dict[`amber.comb.hint.${kind}`]).toBeTruthy()

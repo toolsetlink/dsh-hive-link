@@ -30,7 +30,7 @@
 | 字段 | 说明 |
 | --- | --- |
 | `id` | 唯一 slug，例如 `drone-garden`。 |
-| `nameKey` | `src/client/i18n.ts` 里的名称 key，中英文都要有。 |
+| `nameKey` | `src/client/dict/zh.json` 与 `src/client/dict/en.json` 里的名称 key，中英文都要有。 |
 | `taglineKey` | 设置卡片上的简短介绍 key。 |
 | `mark` | 主题图标注册名。目前 `garden` 映射到 `GardenMark`；新图标在 `components/HiveNavIcon.tsx` 的 `HiveNavGlyph` 与 `icons.tsx` 里登记，设置卡与侧栏入口共用同一映射。 |
 
@@ -50,7 +50,7 @@
 1. 先[提个主题想法](https://github.com/toolsetlink/dsh-hive-link/issues/new?template=theme-proposal.yml&title=%5BTheme%5D%20)，说明名称、slug、场景、渲染方式、和晴昼蜂园的区别、是否愿意写代码。
 2. 接口在 issue 中谈妥后，Fork 仓库并新建分支。主题专属文件放进约定的 `src/client/themes/<id>/`（场景、组件、样式、素材）；共享文件只做注册所需的元数据、i18n 与入口映射改动。
 3. 样式类统一用 `.hvt-<id>-` 前缀，避免与现有 `.hv-*` 冲突；主题文件不得写入或上传会话内容，不要调用网络 API，不要改变统计口径。
-4. 在 `src/client/themes.ts` 登记元数据，在 `src/client/i18n.ts` 为 `zh` 与 `en` 同时补齐文案；需要新图标时在 `icons.tsx` 与 `components/HiveNavIcon.tsx` 里登记。
+4. 在 `src/client/themes.ts` 登记元数据，在 `src/client/dict/zh.json` 与 `src/client/dict/en.json` 各补一条同样的 key；需要新图标时在 `icons.tsx` 与 `components/HiveNavIcon.tsx` 里登记。
 5. 如需要新依赖或第三方素材，先在 issue 中说明包名、体积、许可证与来源并等待维护者同意。优先复用已有依赖（Three.js 已在依赖中）。
 6. 无障碍与降级：支持 `prefers-reduced-motion`，键盘可操作；WebGL 2 不可用时提供可点选的成员列表；360px 宽的侧栏不能横向溢出；颜色不能是唯一的状态提示。旧版 DSH 的可选能力（例如 `useProjection`、侧栏槽位）不存在时，主题仍应能降级显示。
 7. 运行 `pnpm typecheck`、`pnpm test`、`pnpm build`；在 `docs/screenshots/` 增加截图，更新 `README.md`，然后提交 PR 并关联 issue。
@@ -71,7 +71,7 @@ Hive Link ships one built-in theme, Sunlit Garden (晴昼蜂园). In **DSH Setti
 
 A theme proposal should cover four things: colour tokens (background, bodies, accent and the running / done / blocked / error states, mapped to the existing `.hv-*` variables), scene parameters (stage size, member and task layout, camera and zoom range), motion strategy (entrance, foraging, completion and replay, plus a static fallback under `prefers-reduced-motion`), and a light/dark contrast self-check (body text ≥ 4.5:1, focus ring ≥ 3:1, status never conveyed by colour alone) with screenshots in both modes.
 
-A theme owns its scene and rendering (Three.js, Canvas 2D, DOM/SVG...), its logo, colors, motion and copy, and its own bugs. It must not fork or rewrite `src/host`, the shared event fold in `src/shared`, the data and replay layers (`model.ts`, `store.ts`, `replay.ts`, `amber.ts`), or the settings shell. Card metadata lives in `src/client/themes.ts` and copy in `src/client/i18n.ts` (Chinese and English).
+A theme owns its scene and rendering (Three.js, Canvas 2D, DOM/SVG...), its logo, colors, motion and copy, and its own bugs. It must not fork or rewrite `src/host`, the shared event fold in `src/shared`, the data and replay layers (`model.ts`, `store.ts`, `replay.ts`, `amber.ts`), or the settings shell. Card metadata lives in `src/client/themes.ts` and copy in `src/client/dict/{zh,en}.json` (Chinese and English); `src/client/i18n.ts` only aggregates those files.
 
 [Propose a theme](https://github.com/toolsetlink/dsh-hive-link/issues/new?template=theme-proposal.yml&title=%5BTheme%5D%20) first and agree on the interface in the issue. Once accepted, put theme-only files under the agreed `src/client/themes/<id>/`, prefix CSS with `.hvt-<id>-`, ask before adding dependencies or assets, honour reduced motion and fallbacks, and run `pnpm typecheck && pnpm test && pnpm build` before opening a PR. Report theme bugs with the [dedicated issue template](https://github.com/toolsetlink/dsh-hive-link/issues/new?template=theme-bug.yml&title=%5BTheme+bug%5D%20); include DSH/Hive versions, location and WebGL status, and never share private session content.
 

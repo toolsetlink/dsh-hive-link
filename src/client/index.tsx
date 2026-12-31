@@ -274,7 +274,7 @@ function registerConfigCard(ctx: ClientCtx): () => void {
           order: 40,
           label: () => ctx.locale.bind(NS)('config.section'),
           locale: NS,
-          inject: () => ({ t: ctx.locale.bind(NS), scope }),
+          inject: () => ({ t: ctx.locale.bind(NS), scope, client: ctx }),
         }, ConfigCard)))
         add(ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
           name: 'settings.section.icon',
@@ -289,7 +289,7 @@ function registerConfigCard(ctx: ClientCtx): () => void {
           name: 'plugins.bundle.config',
           key: 'dsh-hive-link',
           locale: NS,
-          inject: () => ({ t: ctx.locale.bind(NS), scope }),
+          inject: () => ({ t: ctx.locale.bind(NS), scope, client: ctx }),
         }, ConfigCard)))
       } catch (error) {
         console.warn('dsh-hive-link: settings config section failed to register', error)
