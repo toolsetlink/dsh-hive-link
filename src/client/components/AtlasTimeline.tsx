@@ -50,12 +50,26 @@ interface Props {
   t: Translate
 }
 
+const POPOVER_WIDTH = 320
+
+/**
+ * Replay control bar, pressure rail, chapters and the chapter preview.
+ *
+ * The preview opens downwards only: the rail handle sits above the chapter row,
+ * so an upward popover would always cover it. Hover opens after 120 ms, focus
+ * opens immediately, a tap toggles, and Esc closes the preview before it exits
+ * the replay.
+ */
 export function AtlasTimeline({ trace, tape, player, go, t }: Props) {
   const id = 'ha-' + useId().replace(/[^a-zA-Z0-9]/g, '')
   const rail = useRef<HTMLDivElement>(null)
   const chapters = useRef<HTMLDivElement>(null)
+  const chapterWrap = useRef<HTMLDivElement>(null)
   const [peek, setPeek] = useState<number>()
   const [labelCount, setLabelCount] = useState(8)
+  const [preview, setPreview] = useState<{ index: number; left: number } | null>(null)
+  const hoverIn = useRef(0)
+  const hoverOut = useRef(0)
   const { duration, length } = tape.timeline
   const { clock } = player
   const at = player.position
@@ -64,6 +78,14 @@ export function AtlasTimeline({ trace, tape, player, go, t }: Props) {
   const seal = seals.reduce((last, p) => (p.prior?.at ?? p.at) <= at ? p : last, seals[0])
   const before = seal?.prior?.at ?? Math.max(0, (seal?.at ?? 0) - 1)
   const turn = trace.chapters.reduce((last, c, i) => c.at <= at ? i : last, -1)
+  const ended = at >= duration && !clock?.playing
+  const point = pointAt(trace, at)
+  const prev = steps.reduce((last, n) => n < at - 1 ? n : last, 0)
+  const next = steps.find(n => n > at + 1) ?? duration
+  const x = 100 * at / duration
+  const hover = peek === undefined ? undefined : pointAt(trace, peek * duration)
+  const verb = clock?.playing ? 'pause' : ended ? 'again' : 'play'
+
   useEffect(() => {
     const row = chapters.current, button = row?.children[turn] as HTMLElement | undefined
     if (!row || !button) return
@@ -77,13 +99,44 @@ export function AtlasTimeline({ trace, tape, player, go, t }: Props) {
     observer.observe(rail.current)
     return () => observer.disconnect()
   }, [!!length])
+
+  const openPreview = (index: number): void => {
+    window.clearTimeout(hoverIn.current)
+    window.clearTimeout(hoverOut.current)
+    const wrap = chapterWrap.current
+    const button = chapters.current?.children[index] as HTMLElement | undefined
+    if (!wrap || !button) return
+    const center = button.offsetLeft + button.offsetWidth / 2
+    const max = Math.max(12, wrap.clientWidth - POPOVER_WIDTH - 12)
+    setPreview({ index, left: Math.min(max, Math.max(12, center - POPOVER_WIDTH / 2)) })
+  }
+  const closePreview = (delay = 0): void => {
+    window.clearTimeout(hoverIn.current)
+    window.clearTimeout(hoverOut.current)
+    if (delay === 0) setPreview(null)
+    else hoverOut.current = window.setTimeout(() => setPreview(null), delay)
+  }
+  const schedulePreview = (index: number): void => {
+    window.clearTimeout(hoverOut.current)
+    window.clearTimeout(hoverIn.current)
+    hoverIn.current = window.setTimeout(() => openPreview(index), 120)
+  }
+
+  useEffect(() => {
+    if (preview === null) return
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      closePreview()
+      const button = chapters.current?.children[preview.index] as HTMLElement | undefined
+      button?.focus()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [preview])
+
   const flags = useMemo(() => labelsFor(trace.flags, duration, labelCount), [trace, duration, labelCount])
-  const point = pointAt(trace, at)
-  const prev = steps.reduce((last, n) => n < at - 1 ? n : last, 0)
-  const next = steps.find(n => n > at + 1) ?? duration
-  const x = 100 * at / duration
-  const hover = peek === undefined ? undefined : pointAt(trace, peek * duration)
-  const verb = clock?.playing ? 'pause' : at >= duration ? 'again' : 'play'
   const flagButtons = flags.map(p => (
     <button type="button" key={p.event.seq} onClick={() => go(p.at)}
       style={{ left: `clamp(34px, ${p.at / duration * 100}%, 100% - 34px)` }}
@@ -91,14 +144,34 @@ export function AtlasTimeline({ trace, tape, player, go, t }: Props) {
       {t('amber.flag.' + p.flag)}
     </button>
   ))
+
+  const previewChapter = preview === null ? undefined : trace.chapters[preview.index]
+  const previewPercent = previewChapter !== undefined && previewChapter.end !== undefined
+    ? pointAt(trace, previewChapter.end)?.context.percent
+    : undefined
+  const previewPoint = previewChapter === undefined ? undefined : pointAt(trace, previewChapter.at)
+  const announceTurn = turn < 0 ? undefined : trace.chapters[turn]
+  const announce = announceTurn === undefined
+    ? ''
+    : [t('atlas.chronicle.turnNo', { n: announceTurn.turn }), point && clockOf(point.event.time),
+      point?.context.percent === undefined ? t('overview.delta.noData') : Math.round(point.context.percent) + '%'].filter(Boolean).join(' · ')
+
   return (
     <section className="hv-replay ha-history" aria-label={t('atlas.chronicle.pressure')}>
+      {clock !== undefined && <div className="ha-snapshot-note" role="status">{t('replay.snapshotNote')}</div>}
       <div className="ha-controls">
         <button type="button" onClick={() => go(prev)} disabled={!length || at <= 0} title={t('amber.prev')} aria-label={t('amber.prev')}>‹</button>
-        <button type="button" className="ha-play" title={t('replay.' + verb)} aria-label={t('replay.' + verb)}
-          disabled={!length} onClick={() => clock?.playing ? player.update({ playing: false }) : go(verb === 'again' ? 0 : at, true)}>
-          <GardenIcon name={clock?.playing ? 'pause' : 'play'} />
-        </button>
+        {ended ? (
+          <span className="ha-ended">
+            <button type="button" className="ha-again" onClick={() => go(0, true)}>{t('replay.again')}</button>
+            <button type="button" className="ha-back-inline" onClick={player.exit}>{t('replay.back')}</button>
+          </span>
+        ) : (
+          <button type="button" className="ha-play" title={t('replay.' + verb)} aria-label={t('replay.' + verb)}
+            disabled={!length} onClick={() => clock?.playing ? player.update({ playing: false }) : go(verb === 'again' ? 0 : at, true)}>
+            <GardenIcon name={clock?.playing ? 'pause' : 'play'} />
+          </button>
+        )}
         <button type="button" onClick={() => go(next)} disabled={at >= duration} aria-label={t('amber.next')} title={t('amber.next')}>›</button>
         <strong>{t('amber.replay')}{turn >= 0 ? ' · ' + t('atlas.chronicle.turnNo', { n: trace.chapters[turn].turn }) : ''}</strong>
         <time>{point && clockOf(point.event.time)}</time>
@@ -109,9 +182,9 @@ export function AtlasTimeline({ trace, tape, player, go, t }: Props) {
           <button type="button" aria-pressed={at === before} onClick={() => go(before)}>{t(seal.event.pruned ? 'amber.prePrune' : 'amber.before')}</button>
           <button type="button" aria-pressed={at === seal.at} onClick={() => go(seal.at)}>{t(seal.event.pruned ? 'amber.postPrune' : 'amber.after')}</button>
         </div>}
-        <button type="button" className="ha-back" onClick={player.exit}>{t('replay.back')}</button>
+        {!ended && <button type="button" className="ha-back" onClick={player.exit}>{t('replay.back')}</button>}
       </div>
-      {tape.partial && <div className="ha-note" role="status">{t('replay.partial')}</div>}
+      {tape.partial && <div className="ha-note is-warn" role="status">{t('replay.partial')}</div>}
       {!!length && <div className="ha-rail" ref={rail}>
         <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
           <defs>
@@ -145,6 +218,11 @@ export function AtlasTimeline({ trace, tape, player, go, t }: Props) {
           onPointerLeave={() => setPeek(undefined)}
           onChange={e => go(+e.target.value)}
           onKeyDown={e => {
+            if (e.key === 'Home' || e.key === 'End') {
+              e.preventDefault()
+              go(e.key === 'Home' ? 0 : duration)
+              return
+            }
             if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
             e.preventDefault()
             go(e.key === 'ArrowLeft' ? prev : next)
@@ -155,14 +233,51 @@ export function AtlasTimeline({ trace, tape, player, go, t }: Props) {
         {point.prior?.context.percent !== undefined && point.context.percent !== undefined &&
           ' · ' + Math.round(point.prior.context.percent) + '% → ' + Math.round(point.context.percent) + '%'}
       </div>}
-      {trace.chapters.length > 0 && <div ref={chapters} className="ha-chapters" aria-label={t('atlas.chronicle.chapters')}>
-        {trace.chapters.map((chapter, i) => <button key={chapter.seq} type="button" aria-pressed={turn === i}
-          onClick={() => go(chapter.at)} title={[chapter.prompt, chapter.end !== undefined && at >= chapter.end && chapter.response].filter(Boolean).join('\n')}
-          style={{ flexGrow: ((trace.chapters[i+1]?.at ?? duration) - chapter.at) / duration }}>
-          <b>{String(chapter.turn).padStart(2, '0')}</b>
-          <span>{truncate(chapter.prompt || t('atlas.chronicle.turnNo', { n: chapter.turn }), 45)}</span>
-        </button>)}
-      </div>}
+      <p className="ha-sr" role="status" aria-live="polite">{announce}</p>
+      {trace.chapters.length === 0 ? (
+        <p className="ha-chapters-empty">{t('replay.chapters.empty')}</p>
+      ) : (
+        <div className="ha-chapters-wrap" ref={chapterWrap}
+          onPointerEnter={() => window.clearTimeout(hoverOut.current)}
+          onPointerLeave={() => closePreview(200)}>
+          <div ref={chapters} className="ha-chapters" aria-label={t('atlas.chronicle.chapters')}>
+            {trace.chapters.map((chapter, i) => (
+              <button key={chapter.seq} type="button" aria-pressed={turn === i}
+                aria-describedby={preview?.index === i ? 'ha-chapter-preview' : undefined}
+                onClick={() => go(chapter.at)}
+                onPointerEnter={() => schedulePreview(i)}
+                onFocus={() => openPreview(i)}
+                onKeyDown={event => {
+                  if (event.key !== 'Enter' && event.key !== ' ') return
+                  event.preventDefault()
+                  if (preview?.index === i) closePreview()
+                  else openPreview(i)
+                }}
+                style={{ flexGrow: ((trace.chapters[i + 1]?.at ?? duration) - chapter.at) / duration }}>
+                <b>{String(chapter.turn).padStart(2, '0')}</b>
+                <span>{truncate(chapter.prompt || t('atlas.chronicle.turnNo', { n: chapter.turn }), 45)}</span>
+              </button>
+            ))}
+          </div>
+          {preview !== null && previewChapter !== undefined ? (
+            <div className="ha-chapter-pop" id="ha-chapter-preview" role="dialog" aria-modal="false"
+              aria-label={t('replay.chapter.preview', { n: previewChapter.turn })}
+              style={{ left: preview.left }}>
+              <button type="button" className="ha-chapter-x" aria-label={t('replay.chapter.close')}
+                onClick={() => closePreview()}>×</button>
+              <p className="ha-chapter-head">
+                {t('atlas.chronicle.turnNo', { n: previewChapter.turn })}
+                {previewPoint === undefined ? '' : ' · ' + clockOf(previewPoint.event.time)}
+              </p>
+              <p className="ha-chapter-q">{previewChapter.prompt || t('atlas.chronicle.turnNo', { n: previewChapter.turn })}</p>
+              <p className="ha-chapter-a">{previewChapter.response.trim() === '' ? t('replay.chapter.noAnswer') : previewChapter.response}</p>
+              {previewPercent === undefined ? null : (
+                <p className="ha-chapter-ctx">{t('replay.chapter.context', { pct: Math.round(previewPercent) })}</p>
+              )}
+            </div>
+          ) : null}
+        </div>
+      )}
     </section>
   )
 }

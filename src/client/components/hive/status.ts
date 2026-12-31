@@ -54,7 +54,24 @@ export function taskCellStatusOf(task: SwarmSnapshot['tasks'][number], t: Transl
 }
 
 export function taskCellLabelOf(task: SwarmSnapshot['tasks'][number], t: Translate): string {
-  return t('hud.cell.aria', { status: taskCellStatusOf(task, t), subject: task.subject, owner: task.ownerName ?? '—' })
+  const owner = task.ownerName ?? t('hud.cell.noOwner')
+  if (task.blocked) {
+    return t(task.blockedBy.length > 1 ? 'hud.cell.aria.blockedMany' : 'hud.cell.aria.blocked', {
+      subject: task.subject, owner, n: task.blockedBy.length,
+    })
+  }
+  if (task.ownerName === undefined) return t('hud.cell.aria.todo', { subject: task.subject })
+  return t('hud.cell.aria.owned', {
+    status: taskCellStatusOf(task, t), subject: task.subject, owner,
+  })
+}
+
+/** The single glyph per state, kept in sync with the legend and aria words. */
+export function taskCellGlyphOf(task: SwarmSnapshot['tasks'][number]): string {
+  if (task.blocked) return '⏸'
+  if (task.status === 'completed') return '✓'
+  if (task.status === 'in_progress') return '●'
+  return '○'
 }
 
 export function eventLineOf(event: HiveEvent, t: Translate): string {

@@ -2,6 +2,7 @@ import {
   aggregateHiveOverview,
   normalizeOverviewRange,
   summarizeHiveSession,
+  type HiveOverviewFilters,
   type HiveOverviewResult,
   type HiveOverviewSession,
   type HiveOverviewSessionHeader,
@@ -25,7 +26,7 @@ export interface OverviewSessionQuery {
 }
 
 export interface OverviewService {
-  snapshot(range: OverviewRange, options?: { refresh?: boolean }): HiveOverviewResult
+  snapshot(range: OverviewRange, options?: { refresh?: boolean; filters?: HiveOverviewFilters }): HiveOverviewResult
   whenIdle(): Promise<void>
 }
 
@@ -197,12 +198,24 @@ export function createOverviewService(
         stalledSessions,
         fullReads,
         ...(lastError === undefined ? {} : { lastError }),
+        ...(options.filters === undefined ? {} : { filters: options.filters }),
       })
     },
     whenIdle(): Promise<void> {
       return inflight ?? Promise.resolve()
     },
   }
+}
+
+/**
+ * Read the optional aggregation filters from a request body. Only known keys
+ * with a non-empty string value survive, so a hostile body cannot inject a
+ * predicate into the aggregation layer.
+ */
+export function overviewFiltersOf(value: unknown): HiveOverviewFilters | undefined {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const cwd = (value as Record<string, unknown>).cwd
+  return typeof cwd === 'string' && cwd !== '' ? { cwd } : undefined
 }
 
 export function overviewRoute(service: OverviewService) {
@@ -214,7 +227,11 @@ export function overviewRoute(service: OverviewService) {
     } catch {
       // An empty or malformed body gets the safe defaults.
     }
-    const result = service.snapshot(normalizeOverviewRange(body.range), { refresh: body.refresh === true })
+    const filters = overviewFiltersOf(body.filters)
+    const result = service.snapshot(normalizeOverviewRange(body.range), {
+      refresh: body.refresh === true,
+      ...(filters === undefined ? {} : { filters }),
+    })
     return Response.json(result, { headers: { 'cache-control': 'no-store' } })
   }
 }

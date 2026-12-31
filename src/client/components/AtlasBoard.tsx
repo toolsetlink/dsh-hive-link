@@ -1,4 +1,4 @@
-import { Fragment, createElement as h, useId, useState } from 'react'
+import { Fragment, createElement as h, useId, useMemo, useState } from 'react'
 import { WorkerInspector, clockOf } from './HiveView'
 import { GardenMark } from './GardenView'
 import { IconClose } from '../icons'
@@ -72,8 +72,16 @@ export function GardenControls({ t, selection, show, facts, count, letter }: {
 function Comb({ facts, t, trace, at, go }: Props) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const parts = segmentsOf(facts)
+  const cells = useMemo(() => cellsOf(parts), [parts])
   const [focus, setFocus] = useState<Cell>()
+  const [pinned, setPinned] = useState<Cell>()
+  const active = pinned ?? focus
   const cap = trace.flags.reduce<AmberPoint | undefined>((last, p) => p.at <= at && p.event.kind === 'compaction' ? p : last, undefined)
+  const total = parts.reduce((sum, part) => sum + part.tokens, 0)
+  const counts = new Map<Cell, number>()
+  for (const kind of cells) counts.set(kind, (counts.get(kind) ?? 0) + 1)
+  const selected = pinned === undefined ? undefined : parts.find(part => part.kind === pinned)
+  const nameOf = (kind: Cell): string => t(kind === 'free' && facts.reserve !== undefined ? 'amber.headroom' : 'atlas.comb.' + kind)
   return <>
     <div className="ha-comb" title={t('amber.cell')}>
       <svg viewBox="0 0 105 89" width="108" aria-hidden="true">
@@ -82,8 +90,8 @@ function Comb({ facts, t, trace, at, go }: Props) {
             <rect fill="#f9f6ef" width="3.2" height="3.2"/><path stroke="#c6b597" d="M0 0V3.2" strokeWidth="2" />
           </pattern>
         </defs>
-        {cellsOf(parts).map((kind, i) => <path key={i} className={'ha-cell is-' + kind}
-          style={{ opacity: !focus || focus === kind ? 1 : 0.22, fill: kind === 'reserve' ? 'url(#hatch' + uid + ')' : undefined }}
+        {cells.map((kind, i) => <path key={i} className={'ha-cell is-' + kind}
+          style={{ opacity: !active || active === kind ? 1 : 0.22, fill: kind === 'reserve' ? 'url(#hatch' + uid + ')' : undefined }}
           transform={`translate(${(i % 10) * 10 + (Math.floor(i / 10) % 2 ? 10 : 5)} ${83 - Math.floor(i / 10) * 8.55})`}
           d="M0-5.1 4.42-2.55V2.55L0 5.1-4.42 2.55V-2.55Z"/>)}
       </svg>
@@ -92,14 +100,41 @@ function Comb({ facts, t, trace, at, go }: Props) {
         <small>{t('amber.estimate')}</small>
       </div>
     </div>
-    <dl className="ha-key" aria-label={t('atlas.comb.legend')} onPointerLeave={() => setFocus(undefined)}>
-      {parts.map(({ kind, tokens }) => <div key={kind} title={kind === 'reserve' ? t('amber.reserveHint') : formatInt(tokens)}
-        onPointerEnter={() => setFocus(kind)}>
-        <dt><i className={'ha-cell is-' + kind} />{t(kind === 'free' && facts.reserve !== undefined ? 'amber.headroom' : 'atlas.comb.' + kind)}</dt><dd>{formatCompact(tokens)}</dd>
-      </div>)}
-    </dl>
+    <p className="ha-comb-explain">{t('amber.comb.explain')}</p>
+    <div className="ha-key" role="group" aria-label={t('atlas.comb.legend')}
+      onPointerLeave={() => { setFocus(undefined); setPinned(undefined) }}
+      onKeyDown={event => { if (event.key === 'Escape' && pinned !== undefined) { setPinned(undefined); event.stopPropagation() } }}>
+      {parts.map(({ kind, tokens }) => {
+        const expanded = pinned === kind
+        return (
+          <div key={kind} className={expanded ? 'is-pinned' : undefined}
+            title={kind === 'reserve' ? t('amber.reserveHint') : formatInt(tokens)}>
+            <button type="button" aria-expanded={expanded} aria-controls={expanded ? 'ha-comb-expand' : undefined}
+              onPointerEnter={() => setFocus(kind)}
+              onClick={() => setPinned(expanded ? undefined : kind)}
+              onFocus={() => setFocus(kind)}>
+              <span className="ha-key-name"><i className={'ha-cell is-' + kind} />{nameOf(kind)}</span>
+              <span className="ha-key-tokens">{formatCompact(tokens)}</span>
+            </button>
+            {expanded ? (
+              <p className="ha-key-expand" id="ha-comb-expand">
+                {t('amber.comb.expand', {
+                  name: nameOf(kind),
+                  cells: counts.get(kind) ?? 0,
+                  pct: total > 0 ? Math.round(tokens / total * 100) : 0,
+                  tokens: formatInt(tokens),
+                })}
+                <span>{t('amber.comb.hint.' + kind)}</span>
+                {kind === 'reserve' ? <span>{t('amber.reserveHint')}</span> : null}
+              </p>
+            ) : null}
+          </div>
+        )
+      })}
+    </div>
     {!parts.length && <p>{t('atlas.comb.noWindow')}</p>}
     {!!parts.length && !facts.breakdown && <p>{t('atlas.comb.noBreakdown')}</p>}
+    {selected === undefined ? null : <span className="ha-settings-sr" role="status" aria-live="polite">{nameOf(selected.kind)} · {counts.get(selected.kind) ?? 0} · {formatCompact(selected.tokens)}</span>}
     {cap && <button type="button" className="ha-row ha-cap" onClick={() => go(cap.at)}>
       <b>{t('amber.flag.' + cap.flag)}</b>
       <span>{cap.event.reclaimed === undefined ? t('amber.unknownNet') : t('amber.net', { count: formatCompact(cap.event.reclaimed) })}</span>

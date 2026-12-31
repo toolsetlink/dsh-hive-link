@@ -102,4 +102,6 @@ export const FRENZY_COMBO = 12
 export const STALL_MS = 45000
 export const JAR_CAPACITY = 10000
 export const TICKER_MAX = 36
-export const MAX_DISPLAY_TASKS = 48
+/** Cells shown before the first “show more”: four rows of six, no hard limit. */
+export const MAX_DISPLAY_TASKS = 24
+export const TASK_PAGE_SIZE = 24

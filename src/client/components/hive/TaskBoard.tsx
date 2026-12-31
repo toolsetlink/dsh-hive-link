@@ -1,9 +1,9 @@
-import { Fragment, createElement as h, useEffect, useState } from 'react'
-import { MAX_DISPLAY_TASKS, isStalled, type SwarmSnapshot, type Translate } from '../../model'
+import { Fragment, createElement as h, useEffect, useRef, useState } from 'react'
+import { MAX_DISPLAY_TASKS, TASK_PAGE_SIZE, isStalled, type SwarmSnapshot, type Translate } from '../../model'
 import { formatCompact } from '../../utils'
 import { GardenIcon, GardenMark } from '../GardenView'
 import { IconArrow } from '../../icons'
-import { taskCellLabelOf, taskTitleOf } from './status'
+import { taskCellGlyphOf, taskCellLabelOf, taskTitleOf } from './status'
 
 function chunkRows<T>(items: readonly T[], perRow: number): T[][] {
   const rows: T[][] = []
@@ -14,6 +14,10 @@ function chunkRows<T>(items: readonly T[], perRow: number): T[][] {
 /**
  * The task comb: crew chips plus a six-per-row grid of leaf tasks. Falls back to
  * the member roster when the session has no task board.
+ *
+ * Every visible cell is a real button, so the whole grid is Tab reachable and
+ * each cell announces its state; “show more” appends one page and moves focus
+ * to the last appended cell.
  */
 export function TaskBoard({ snapshot, t, now, sessionId, selectedId, pick }: {
   snapshot: SwarmSnapshot
@@ -24,12 +28,28 @@ export function TaskBoard({ snapshot, t, now, sessionId, selectedId, pick }: {
   pick: (id: string | null) => void
 }) {
   const [visibleTasks, setVisibleTasks] = useState(MAX_DISPLAY_TASKS)
-  useEffect(() => { setVisibleTasks(MAX_DISPLAY_TASKS) }, [sessionId])
+  const [announced, setAnnounced] = useState(false)
+  const board = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    setVisibleTasks(MAX_DISPLAY_TASKS)
+    setAnnounced(false)
+  }, [sessionId])
   const doneTasks = snapshot.tasks.filter(task => task.status === 'completed').length
   const totalTasks = snapshot.tasks.length
   const shownTasks = snapshot.tasks.slice(0, visibleTasks)
   const hiddenTasks = snapshot.tasks.length - shownTasks.length
   const taskRows = chunkRows(shownTasks, 6)
+
+  const expand = (): void => {
+    setVisibleTasks(count => count + TASK_PAGE_SIZE)
+    setAnnounced(true)
+  }
+  useEffect(() => {
+    if (!announced) return
+    const cells = board.current?.querySelectorAll<HTMLButtonElement>('.hv-cell')
+    cells?.[cells.length - 1]?.focus()
+  }, [announced, visibleTasks])
+
   return (
     <section className="hv-panel hv-board" aria-label={t(totalTasks ? 'theme.tasks' : 'theme.members')}>
       <header className="hv-panel-head">
@@ -79,22 +99,26 @@ export function TaskBoard({ snapshot, t, now, sessionId, selectedId, pick }: {
               </span>
             ))}
           </div>
-          <div className="hv-comb">
+          <div className="hv-comb" ref={board}>
             {taskRows.map((row, rowIndex) => (
               <div key={`task-row-${rowIndex}`} className="hv-comb-row">
                 {row.map((task, columnIndex) => {
                   const index = rowIndex * 6 + columnIndex
+                  const owned = task.ownerId !== undefined
                   return (
                     <button
                       type="button"
                       key={task.id}
-                      className={`hv-cell is-${task.blocked ? 'blocked' : task.status}`}
+                      className={`hv-cell is-${task.blocked ? 'blocked' : task.status}${owned ? '' : ' is-static'}`}
                       title={taskTitleOf(task, t)}
                       aria-label={taskCellLabelOf(task, t)}
-                      onClick={() => pick(task.ownerId ?? null)}
+                      onClick={() => { if (task.ownerId !== undefined) pick(task.ownerId) }}
                     >
                       <span className="hv-cell-inner">
-                        <span className="hv-cell-index">{String(index + 1).padStart(2, '0')}</span>
+                        <span className="hv-cell-top">
+                          <span className="hv-cell-index">{String(index + 1).padStart(2, '0')}</span>
+                          <span className="hv-cell-icon" aria-hidden="true">{taskCellGlyphOf(task)}</span>
+                        </span>
                         <span className="hv-cell-subject">{task.subject}</span>
                         <span className="hv-cell-owner">{task.ownerName !== undefined ? task.ownerName : task.blocked ? '⏸' : '·'}</span>
                       </span>
@@ -105,10 +129,12 @@ export function TaskBoard({ snapshot, t, now, sessionId, selectedId, pick }: {
             ))}
           </div>
           {hiddenTasks > 0 ? (
-            <button type="button" className="hv-board-more" onClick={() => setVisibleTasks(count => count + 24)}>
-              {t('hud.moreTasks', { count: hiddenTasks })}
+            <button type="button" className="hv-board-more" aria-expanded="false" onClick={expand}>
+              {t('hud.expandTasks', { count: hiddenTasks })}
             </button>
-          ) : null}
+          ) : (
+            <p className="hv-settings-sr" role="status" aria-live="polite">{t('hud.tasksExpanded', { count: totalTasks })}</p>
+          )}
         </>
       )}
     </section>
