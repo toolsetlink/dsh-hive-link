@@ -1,3 +1,5 @@
+import type { Translate } from './model'
+
 export type Rec = Record<string, unknown>
 
 export function asRecord(value: unknown): Rec | null {
@@ -16,8 +18,8 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
 }
 
-export function formatInt(value: number): string {
-  return Math.round(value).toLocaleString('en-US')
+export function formatInt(value: number, locale = 'en-US'): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Math.round(value))
 }
 
 export function formatCompact(value: number): string {
@@ -28,13 +30,17 @@ export function formatCompact(value: number): string {
   return `${(n / 1_000_000_000).toFixed(2)}B`
 }
 
-export function formatDuration(ms: number): string {
-  if (!Number.isFinite(ms) || ms < 0) return '0s'
-  const s = Math.floor(ms / 1000)
-  if (s < 60) return `${s}s`
-  const m = Math.floor(s / 60)
-  if (m < 60) return `${m}m${String(s % 60).padStart(2, '0')}s`
-  return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}m`
+/** Localised elapsed time: “3 分 12 秒” in Chinese, “3m 12s” in English. */
+export function formatDuration(t: Translate, ms: number): string {
+  if (!Number.isFinite(ms) || ms < 0) ms = 0
+  const seconds = ms / 1000
+  const total = Math.floor(seconds)
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor(total % 3600 / 60)
+  if (hours > 0) return t('duration.hoursMinutes', { h: hours, m: minutes })
+  if (minutes > 0) return t('duration.minutesSeconds', { m: minutes, s: total % 60 })
+  const s = Number.isInteger(seconds) ? total : seconds.toFixed(1)
+  return t('duration.seconds', { s })
 }
 
 export function shortHash(value: string): number {

@@ -9,6 +9,7 @@ import {
 } from '../atlas'
 import { jarStateOf, type HiveAgentView, type SwarmSnapshot, type Translate } from '../model'
 import { formatCompact, formatDuration, formatInt } from '../utils'
+import { plural } from '../i18n'
 
 export interface Selection {
   pane: 'member' | 'comb' | 'field' | 'post' | 'journal'
@@ -143,7 +144,7 @@ function Letter({ t, snapshot, flowers, partial }: Props) {
     <p>{t(jars > 0 ? 'amber.honey' : 'amber.rest')}</p>
     <div className="ha-sign">{t('amber.signature')} <span>♥</span></div>
     {!partial && (jars > 0 || count > 0) && <small>
-      {count > 0 && t('amber.flowers', { count })}{count > 0 && jars > 0 && ' · '}{jars > 0 && t('amber.carried', { count: jars })}
+      {count > 0 && plural(t, 'amber.flowers', count)}{count > 0 && jars > 0 && ' · '}{jars > 0 && plural(t, 'amber.carried', jars)}
     </small>}
   </div>
 }
@@ -162,8 +163,8 @@ function Journal({ t, snapshot, trace, projections, show, go, at }: Props) {
     {stats && <dl className="ha-key">
       <div><dt>{t('atlas.chronicle.ttft')}</dt><dd>{stats.ttftSteps && stats.ttftMs ? Math.round(stats.ttftMs / stats.ttftSteps) + ' ms' : '—'}</dd></div>
       <div><dt>{t('atlas.chronicle.speed')}</dt><dd>{stats.decodeMs && stats.decodeTokens ? Math.round(1000 * stats.decodeTokens / stats.decodeMs) + ' tok/s' : '—'}</dd></div>
-      <div><dt>{t('atlas.chronicle.llm')}</dt><dd>{stats.llmMs === undefined ? '—' : formatDuration(stats.llmMs)}</dd></div>
-      <div><dt>{t('atlas.chronicle.tool')}</dt><dd>{stats.toolMs === undefined ? '—' : formatDuration(stats.toolMs)}</dd></div>
+      <div><dt>{t('atlas.chronicle.llm')}</dt><dd>{stats.llmMs === undefined ? '—' : formatDuration(t, stats.llmMs)}</dd></div>
+      <div><dt>{t('atlas.chronicle.tool')}</dt><dd>{stats.toolMs === undefined ? '—' : formatDuration(t, stats.toolMs)}</dd></div>
     </dl>}
     <h4>{t('amber.tab.waggle')}</h4>
     {flattenLineage(lineageOf(agents, agents[0].id)).map(({ agent, depth }) =>

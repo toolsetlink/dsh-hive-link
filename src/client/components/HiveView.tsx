@@ -157,6 +157,17 @@ export function taskTitleOf(task: SwarmSnapshot['tasks'][number], t: Translate):
   return parts.join(' · ')
 }
 
+export function taskCellStatusOf(task: SwarmSnapshot['tasks'][number], t: Translate): string {
+  if (task.blocked) return t('hud.cell.blocked')
+  if (task.status === 'completed') return t('hud.cell.completed')
+  if (task.status === 'in_progress') return t('hud.cell.inProgress')
+  return t('hud.cell.todo')
+}
+
+export function taskCellLabelOf(task: SwarmSnapshot['tasks'][number], t: Translate): string {
+  return t('hud.cell.aria', { status: taskCellStatusOf(task, t), subject: task.subject, owner: task.ownerName ?? '—' })
+}
+
 export function eventLineOf(event: HiveEvent, t: Translate): string {
   switch (event.kind) {
     case 'tool-start': {
@@ -164,7 +175,7 @@ export function eventLineOf(event: HiveEvent, t: Translate): string {
       return `${verb} ${event.tool ?? 'tool'}${event.target !== undefined ? ` · ${event.target}` : ''}`
     }
     case 'tool-end':
-      return `${event.tool ?? 'tool'} ${event.ok === false ? '✗' : '✓'}${event.ms !== undefined ? ` · ${(event.ms / 1000).toFixed(1)}s` : ''}`
+      return `${event.tool ?? 'tool'} ${t(event.ok === false ? 'hud.event.fail' : 'hud.event.ok')}${event.ms === undefined ? '' : t('hud.event.took', { duration: formatDuration(t, event.ms) })}`
     case 'assistant':
       return `+${formatCompact(event.outTokens ?? 0)} · ${t('hud.label.honey')}`
     case 'task-tree':
@@ -174,7 +185,7 @@ export function eventLineOf(event: HiveEvent, t: Translate): string {
     case 'subagent':
       return `${event.name ?? event.label ?? event.childId ?? ''}`
     case 'team-mode':
-      return `team · ${event.enabled === true ? 'ON' : 'OFF'}`
+      return t(event.enabled === true ? 'hud.event.teamOn' : 'hud.event.teamOff')
     case 'turn-end':
       return t(event.reason === 'error' ? 'hud.inspector.state.failed' : 'hud.inspector.home')
     case 'turn-start':
@@ -275,7 +286,7 @@ export function WorkerInspector({ agent, t, now, onClose, children }: { agent: H
       ) : null}
       <div className="hv-inspector-recent">
         <div className="hv-inspector-block-title">{t('hud.inspector.recent')}</div>
-        {recent.length === 0 ? <div className="hv-muted">—</div> : recent.map(event => (
+        {recent.length === 0 ? <div className="hv-muted">{t('state.emptyActions')}</div> : recent.map(event => (
           <div key={`${event.seq}-${event.kind}`} className="hv-inspector-event">
             <span className="hv-inspector-event-time">{clockOf(event.time)}</span>
             <span className="hv-inspector-event-text">{eventLineOf(event, t)}</span>
@@ -319,6 +330,8 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
     if (immersed) requestAnimationFrame(() => expandButton.current?.focus())
   }
   const [reportOpen, setReportOpen] = useState(false)
+  const [visibleTasks, setVisibleTasks] = useState(MAX_DISPLAY_TASKS)
+  useEffect(() => { setVisibleTasks(MAX_DISPLAY_TASKS) }, [sessionId])
   const reportButton = useRef<HTMLButtonElement | null>(null)
   const rootRef = useRef<HTMLDivElement | null>(null)
   const status = statusOf(snapshot, t, now)
@@ -338,9 +351,16 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
         margin: 0, zIndex: 2147482000, borderRadius: 0, overflow: 'hidden',
       }
     : undefined
-  const shownTasks = snapshot.tasks.slice(0, MAX_DISPLAY_TASKS)
+  const shownTasks = snapshot.tasks.slice(0, visibleTasks)
   const hiddenTasks = snapshot.tasks.length - shownTasks.length
   const taskRows = chunkRows(shownTasks, 6)
+  const historyLoading = amber.historyLoading === true
+  const replayBlocked = !snapshot.agents.length || amber.loading
+  const replayHint = replayBlocked
+    ? amber.historyFailed === true ? t('state.historyError')
+      : historyLoading ? t('state.loadingHistory')
+        : snapshot.agents.length ? t('replay.empty') : t('state.emptyGarden')
+    : null
   const hasHistory = !clock && !!snapshot.lastAt && !status.anyRunning
   const tickerRows = snapshot.broadcasts.slice(-12).reverse()
   const latest = snapshot.broadcasts.at(-1)
@@ -518,7 +538,7 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
           <h1 className="hv-title">{t('app.commandCenter')}</h1>
           <div className="hv-mission">
             <span className="hv-mission-name">{snapshot.title || t('common.defaultTitle')}</span>
-            <span className="hv-mission-time">{formatDuration(elapsed)}</span>
+            <span className="hv-mission-time">{formatDuration(t, elapsed)}</span>
           </div>
         </div>
         <div className="hv-top-right">
@@ -526,8 +546,9 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
             {clock ? t('replay.title') : status.label}
           </span>
           {!clock && (
-            <button type="button" className="hv-pillbtn is-replay" title={t('replay.title')} aria-label={t('replay.title')}
-              disabled={!snapshot.agents.length || amber.loading} onClick={() => { pick(null); void startReplay() }}>
+            <button type="button" className="hv-pillbtn is-replay" title={replayHint ?? t('replay.title')} aria-label={t('replay.start')}
+              aria-describedby={replayHint !== null ? 'hv-replay-reason' : undefined}
+              disabled={replayBlocked} onClick={() => { pick(null); void startReplay() }}>
               <GardenIcon name="replay" /><span>{t('replay.start')}</span>
             </button>
           )}
@@ -589,6 +610,7 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
         {amber.inspector}
         </div>
 
+        {!clock && replayHint !== null ? <p className="hv-stage-note" id="hv-replay-reason" role="status">{replayHint}</p> : null}
         {amber.timeline}
         <div className={`hv-latest is-${latest?.tone ?? 'idle'}`}>
           <span className="hv-latest-label"><i className="hv-feed-dot" aria-hidden="true" />{t('hud.ticker')}</span>
@@ -596,7 +618,7 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
           {latest !== undefined ? <time className="hv-latest-time">{clockOf(latest.time)}</time> : null}
         </div>
 
-        <section className="hv-hud" aria-label="stats">
+        <section className="hv-hud" aria-label={t('hud.stats.label')}>
           {cards.map(card => (
             <div key={card.key} className={`hv-stat${card.gold === true ? ' is-gold' : ''}${card.error === true ? ' is-error' : ''}`}>
               <div className="hv-stat-label"><GardenIcon name={card.key} />{card.label}</div>
@@ -641,7 +663,7 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
                   <button type="button" key={agent.id} onClick={() => pick(agent.id)}>
                     <GardenMark />
                     <strong>{agent.displayName}</strong>
-                    <span>{formatCompact(agent.tokensOut)} tokens</span>
+                    <span>{formatCompact(agent.tokensOut)} {t('unit.tokens')}</span>
                     <span className={agent.running ? 'is-working' : ''}>{t(agent.failed ? 'hud.inspector.state.failed' : isStalled(agent, now) ? 'hud.inspector.state.stalled' : agent.running ? 'theme.running' : 'hud.inspector.state.idle')}</span>
                     <IconArrow size={14} />
                   </button>
@@ -649,30 +671,43 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
               </div>
             ) : (
               <>
+                <div className="hv-comb-legend" role="group" aria-label={t('hud.cell.legend')}>
+                  {(['todo', 'inProgress', 'completed', 'blocked'] as const).map(kind => (
+                    <span key={kind} className={`hv-comb-legend-item is-${kind}`}>
+                      <i aria-hidden="true" />{t(`hud.cell.${kind}`)}
+                    </span>
+                  ))}
+                </div>
                 <div className="hv-comb">
                   {taskRows.map((row, rowIndex) => (
                     <div key={`task-row-${rowIndex}`} className="hv-comb-row">
                       {row.map((task, columnIndex) => {
                         const index = rowIndex * 6 + columnIndex
                         return (
-                          <div
+                          <button
+                            type="button"
                             key={task.id}
                             className={`hv-cell is-${task.blocked ? 'blocked' : task.status}`}
                             title={taskTitleOf(task, t)}
-                            aria-label={taskTitleOf(task, t)}
+                            aria-label={taskCellLabelOf(task, t)}
+                            onClick={() => pick(task.ownerId ?? null)}
                           >
                             <span className="hv-cell-inner">
                               <span className="hv-cell-index">{String(index + 1).padStart(2, '0')}</span>
                               <span className="hv-cell-subject">{task.subject}</span>
                               <span className="hv-cell-owner">{task.ownerName !== undefined ? task.ownerName : task.blocked ? '⏸' : '·'}</span>
                             </span>
-                          </div>
+                          </button>
                         )
                       })}
                     </div>
                   ))}
                 </div>
-                {hiddenTasks > 0 ? <div className="hv-board-more">{t('hud.moreTasks', { count: hiddenTasks })}</div> : null}
+                {hiddenTasks > 0 ? (
+                  <button type="button" className="hv-board-more" onClick={() => setVisibleTasks(count => count + 24)}>
+                    {t('hud.moreTasks', { count: hiddenTasks })}
+                  </button>
+                ) : null}
               </>
             )}
           </section>
@@ -684,7 +719,8 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
             {tickerRows.length === 0 && hasHistory ? (
               <div className="hv-invite">
                 <p>{t('replay.summary', { count: snapshot.agents.length, tools: snapshot.totals.toolCalls, honey: formatCompact(snapshot.totals.outTokens) })}</p>
-                <button type="button" className="hv-pillbtn is-replay" disabled={amber.loading} onClick={() => {
+                <button type="button" className="hv-pillbtn is-replay" disabled={amber.loading}
+                  title={amber.loading ? t('state.loadingHistory') : t('replay.invite')} onClick={() => {
                   pick(null)
                   rootRef.current?.scrollTo({ top: 0 })
                   void startReplay()

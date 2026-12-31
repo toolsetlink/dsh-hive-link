@@ -77,7 +77,7 @@ describe('Hive native config card', () => {
 
   it('renders the sidebar switch, default-on badge, and three icon style choices', () => {
     const on = renderToStaticMarkup(h(ConfigCard, { t, scope: scope(true) }))
-    expect(on).toContain('在左侧边栏显示蜂群')
+    expect(on).toContain('在左侧边栏显示蜂群总览')
     expect(on).toContain('默认开启')
     expect(on).toContain('role="switch" aria-checked="true"')
     expect(on).toContain('hv-cfg-switch is-on')
