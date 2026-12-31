@@ -221,6 +221,8 @@ async function migrate(legacy = legacyValues()): Promise<void> {
     }
     if (!hiveConfigWritable()) {
       report = { state: 'failed', migrated: [], failed: keys }
+      // The host cannot persist, so this session keeps the old local values.
+      publish({ ...settings, ...values })
       return
     }
     const migrated: HiveSettingKey[] = []
@@ -230,6 +232,12 @@ async function migrate(legacy = legacyValues()): Promise<void> {
         if (await write(key, values[key])) migrated.push(key)
         else failed.push(key)
       }
+    }
+    if (failed.length > 0) {
+      // Keep the local value effective for this session instead of silently
+      // falling back to the default the host still holds.
+      const fallback = Object.fromEntries(failed.map(key => [key, values[key]])) as Partial<HiveSettings>
+      publish({ ...settings, ...fallback })
     }
     if (migrated.length > 0 && failed.length === 0) writeLocal(MIGRATED_KEY, HIVE_VERSION)
     const state: MigrationState = failed.length === 0 ? 'ok' : migrated.length === 0 ? 'failed' : 'partial'
