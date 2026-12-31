@@ -623,6 +623,17 @@
 
 /* 主题共建区 */
 .hv-settings-subtitle { margin: 0; font: 600 12px/1.4 var(--sans); color: #1c1913; }
+.hv-diag-summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; }
+.hv-diag-summary::-webkit-details-marker { display: none; }
+.hv-diag-summary::before { content: "▸"; font-size: 10px; color: #8a6620; }
+.hv-diag[open] .hv-diag-summary::before { content: "▾"; }
+.hv-diag-list { display: flex; flex-direction: column; margin: 10px 0 0; }
+.hv-diag-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1px solid rgba(27, 24, 19, 0.08); }
+.hv-diag-row:last-child { border-bottom: 0; }
+.hv-diag-row dt { font-size: 11.5px; color: #4a4033; }
+.hv-diag-row dd { margin: 0; font: 11px var(--mono); color: #7a6b55; font-variant-numeric: tabular-nums; }
+.hv-diag-row dd.is-on { color: #45633c; }
+.hv-diag-row dd.is-off { color: #9a5b1e; }
 .hv-theme-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 10px; }
 .hv-theme-lead { margin: 0; font-size: 11.5px; line-height: 1.5; color: #7a6b55; }
 .hv-theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

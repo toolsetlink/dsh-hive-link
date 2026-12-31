@@ -46,7 +46,12 @@ type InjectorLike = { inject(deps: string[], callback: (scope: any) => void | ((
 /** Service keys for the Session Remote namespace, newest first. */
 const SESSION_SERVICE_KEYS = ['remote:session', 'remote.session'] as const
 
-let bound: SessionRemoteLike | undefined
+/**
+ * Captured namespaces are keyed by the client context that owns them. A second
+ * plugin mount or a second page instance therefore never inherits another
+ * client's history face, which the former module-level singleton allowed.
+ */
+const bound = new WeakMap<ClientLike, SessionRemoteLike>()
 
 /** Keep only callable methods, bound to the namespace object that owns them. */
 export function asSessionRemote(value: unknown): SessionRemoteLike | undefined {
@@ -65,7 +70,10 @@ export function asSessionRemote(value: unknown): SessionRemoteLike | undefined {
  * `remote:session` as an injectable service still gets its root property read.
  */
 export function sessionRemoteOf(client?: ClientLike): SessionRemoteLike | undefined {
-  if (bound !== undefined) return bound
+  if (client !== undefined) {
+    const captured = bound.get(client)
+    if (captured !== undefined) return captured
+  }
   try {
     return asSessionRemote(asRecord(client?.get('remote'))?.session)
   } catch {
@@ -80,7 +88,7 @@ export function sessionRemoteOf(client?: ClientLike): SessionRemoteLike | undefi
  * Both the 0.4.0+ service key and the legacy key are attempted; hosts that
  * normalize one to the other simply invoke both callbacks with the same face.
  */
-export function bindSessionRemote(ctx: InjectorLike): void {
+export function bindSessionRemote(ctx: ClientLike & InjectorLike): void {
   for (const key of SESSION_SERVICE_KEYS) {
     try {
       ctx.inject(['remote', key], scope => {
@@ -92,17 +100,13 @@ export function bindSessionRemote(ctx: InjectorLike): void {
         }
         if (next === undefined) return
         // A host that still accepts both keys runs both callbacks; keep the
-        // first captured namespace so teardown stays tied to one injection.
-        if (bound === undefined) bound = next
-        return () => { if (bound === next) bound = undefined }
+        // first captured namespace for this client so teardown stays tied to
+        // one injection.
+        if (!bound.has(ctx)) bound.set(ctx, next)
+        return () => { if (bound.get(ctx) === next) bound.delete(ctx) }
       })
     } catch {
       // Deferred injection is best-effort; the guarded fallback above stays usable.
     }
   }
-}
-
-/** Test seam: forget a captured namespace instance between plugin mounts. */
-export function resetSessionRemote(): void {
-  bound = undefined
 }

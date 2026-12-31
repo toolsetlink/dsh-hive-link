@@ -8,6 +8,7 @@ import { HiveNavIcon } from './components/HiveNavIcon'
 import { rememberSidebarIcon, sidebarIconOf, sidebarPanelEnabled, type ConfigForms, type ConfigScope } from './panelConfig'
 import styles from './styles.css'
 import { bindSessionRemote } from './sessionRemote'
+import { logCapabilities } from './capabilities'
 
 export const name = 'dsh-hive-link'
 
@@ -323,6 +324,8 @@ export function apply(ctx: ClientCtx): void {
   installStyles(ctx)
   ctx.effect(() => ctx.locale.register(NS, DICTS), 'dsh-hive-link: dictionaries')
   bindSessionRemote(ctx)
+  // `?hive-debug` prints the capability inventory once; production stays quiet.
+  logCapabilities(ctx)
 
   const label = (): string => ctx.locale.bind(NS)('tab.title')
   ctx.slots.inject('conversation.view', () => ctx.slots.register(
