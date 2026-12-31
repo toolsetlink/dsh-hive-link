@@ -111,6 +111,13 @@ export function ReportOverlay({ snapshot, t, onClose, returnFocus, rich }: Repor
     : t('report.ledeNoTasks', { agents, time: formatDuration(t, elapsed) })
   const ledeText = live ? `${t('report.live')} · ${lede}` : lede
   const share = mvp !== null && outTokens > 0 ? Math.round(mvp.tokensOut / outTokens * 100) : undefined
+  const taskPct = totalTasks > 0 ? Math.max(0, Math.min(100, Math.round(done / totalTasks * 100))) : 0
+  const secondary: { key: string; value: string }[] = [
+    { key: 'report.stats.agents', value: String(agents) },
+    { key: 'report.stats.tokens', value: formatCompact(totalTokens) },
+    { key: 'report.stats.bestCombo', value: String(combo) },
+  ]
+  if (snapshot.totals.compactions >= 1) secondary.push({ key: 'report.stats.compactions', value: formatInt(snapshot.totals.compactions) })
   const crew = snapshot.agents.filter(agent => agent.id !== mvp?.id)
   const shownCrew = showAllMembers ? crew : crew.slice(0, 3)
   const hiddenCrew = crew.length - shownCrew.length
@@ -193,7 +200,12 @@ export function ReportOverlay({ snapshot, t, onClose, returnFocus, rich }: Repor
                 <strong className="hv-report-l1-value" title={totalTasks === 0 ? t('report.noTasks') : undefined}>
                   {totalTasks === 0 ? '—' : `${done}/${totalTasks}`}
                 </strong>
-                {totalTasks > 0 ? <span className="hv-report-l1-bar"><i style={{ width: `${Math.round(done / totalTasks * 100)}%` }} /></span> : null}
+                {totalTasks > 0 ? (
+                  <span
+                    className="hv-report-l1-bar"
+                    style={{ background: `linear-gradient(to right, #c8912b ${taskPct}%, #ece2ca ${taskPct}%)` }}
+                  />
+                ) : null}
               </div>
               <div>
                 <span className="hv-report-l1-label">{t('report.stats.tools')}</span>
@@ -210,8 +222,12 @@ export function ReportOverlay({ snapshot, t, onClose, returnFocus, rich }: Repor
             </div>
 
             <p className="hv-report-l2">
-              <b>{t('report.stats.agents')}</b> {agents} · <b>{t('report.stats.tokens')}</b> {formatCompact(totalTokens)} · <b>{t('report.stats.bestCombo')}</b> {combo}
-              {snapshot.totals.compactions >= 1 ? <> · <b>{t('report.stats.compactions')}</b> {formatInt(snapshot.totals.compactions)}</> : null}
+              {secondary.map((item, index) => (
+                <Fragment key={item.key}>
+                  {index > 0 ? ' · ' : null}
+                  <b>{t(item.key)}</b> {item.value}
+                </Fragment>
+              ))}
             </p>
 
             <div className="hv-report-crew">
@@ -248,7 +264,7 @@ export function ReportOverlay({ snapshot, t, onClose, returnFocus, rich }: Repor
               <dl>
                 <div><dt>{t('report.stats.compactions')}</dt><dd>{formatInt(snapshot.totals.compactions)}</dd></div>
                 <div><dt>{t('report.stats.reclaimed')}</dt><dd>{rich?.reclaimed === undefined ? '—' : formatCompact(rich.reclaimed)}</dd></div>
-                <div><dt>{t('report.stats.cache')}</dt><dd>{richCache === undefined ? '—' : `${Math.round(richCache)}%`}</dd></div>
+                <div><dt>{t('report.stats.cache')}</dt><dd>{richCache === undefined || !Number.isFinite(richCache) ? '—' : `${Math.round(richCache)}%`}</dd></div>
                 <div><dt>{t('report.stats.files')}</dt><dd>{rich?.files === undefined ? '—' : formatInt(rich.files)}</dd></div>
                 <div><dt>{t('report.stats.messages')}</dt><dd>{formatInt(richMessages)}</dd></div>
               </dl>

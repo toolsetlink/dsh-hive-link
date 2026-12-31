@@ -46,6 +46,12 @@ export function TrendChart({ data, t }: { data: HiveOverviewResult; t: Translate
   const trend = trendOf(data, t)
   const max = Math.max(1, ...trend.map(point => point.outTokens))
   const empty = trend.length === 0 || trend.every(point => point.outTokens === 0)
+  // Keep the axis readable: show every point on short ranges, otherwise four
+  // evenly spaced dates. Bars keep the full resolution for hover tooltips.
+  const labelIndexes = trend.length <= 4
+    ? trend.map((_, index) => index)
+    : [...new Set([0, Math.round((trend.length - 1) / 3), Math.round((trend.length - 1) * 2 / 3), trend.length - 1])]
+  const labelPoints = labelIndexes.map(index => trend[index] as TrendPoint)
   return (
     <article className="hv-ov-card hv-ov-trend-card">
       <CardHead title={t('overview.trend')} sub={data.range === 'all' ? t('overview.trend.subAll') : t('overview.trend.sub')}>
@@ -57,17 +63,18 @@ export function TrendChart({ data, t }: { data: HiveOverviewResult; t: Translate
         <>
           <div className={`hv-ov-trend${trend.length <= 3 ? ' is-sparse' : ''}`} role="img"
             aria-label={t('overview.trend.aria', { peak: formatCompact(max), total: formatCompact(data.totals.outTokens) })}>
-            {trend.map((point, index) => {
+            {trend.map(point => {
               const height = point.outTokens > 0 ? Math.max(3, point.outTokens / max * 100) : 0
-              const showLabel = trend.length <= 10 || index === 0 || index === trend.length - 1 || index % Math.ceil(trend.length / 7) === 0
               return (
                 <div key={point.key} className={`hv-ov-trend-col${point.outTokens === max && point.outTokens > 0 ? ' is-peak' : ''}`}
                   title={plural(t, 'overview.trend.tooltip', point.hives, { date: point.full, honey: formatInt(point.outTokens), tools: plural(t, 'overview.tools.count', point.toolCalls), hives: point.hives })}>
                   <div className="hv-ov-trend-plot"><i style={{ height: `${height}%` }} /></div>
-                  <span className="hv-ov-trend-label">{showLabel ? point.label : ''}</span>
                 </div>
               )
             })}
+          </div>
+          <div className="hv-ov-trend-axis" aria-hidden="true">
+            {labelPoints.map(point => <span key={point.key}>{point.label}</span>)}
           </div>
           <div className="hv-ov-trend-foot">
             <span>{t('overview.trend.peak', { value: formatCompact(max) })}</span>
