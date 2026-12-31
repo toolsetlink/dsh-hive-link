@@ -1,4 +1,4 @@
-import { createElement as h, useEffect, useSyncExternalStore } from 'react'
+import { Fragment, createElement as h, useEffect, useSyncExternalStore } from 'react'
 import type { Translate } from '../model'
 import { versionCheck, type UpdateInfo } from '../update'
 import { HIVE_RELEASES_URL, HIVE_VERSION, openPluginUpdate } from '../version'

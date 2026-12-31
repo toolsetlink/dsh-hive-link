@@ -2,7 +2,6 @@ import { filePathOf, isReadTool, isWriteTool } from './fold'
 
 export type OverviewRange = '7d' | '30d' | 'all'
 
-export const OVERVIEW_RANGES: readonly OverviewRange[] = ['7d', '30d', 'all']
 export const HONEY_PER_JAR = 10000
 
 export interface HiveOverviewToolCount {

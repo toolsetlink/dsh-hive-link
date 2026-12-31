@@ -119,6 +119,23 @@ describe('hive projection fold', () => {
   })
 })
 
+describe('hive projection schemas', () => {
+  it('accepts the folded state and its wire view unchanged', () => {
+    const state = initialHiveState(0)
+    expect(hiveProjectionDefinition.stateSchema.parse(state)).toBe(state)
+    const view = hiveViewOf(state)
+    expect(hiveProjectionDefinition.wire.viewSchema.parse(view)).toBe(view)
+  })
+
+  it('rejects malformed persisted state and wire payloads', () => {
+    const state = initialHiveState(0)
+    const badCounts = { ...state, counts: { ...state.counts, toolCalls: -1 } }
+    expect(() => hiveProjectionDefinition.stateSchema.parse(badCounts)).toThrow(TypeError)
+    expect(() => hiveProjectionDefinition.stateSchema.parse({ ...state, recent: 'nope' })).toThrow(TypeError)
+    expect(() => hiveProjectionDefinition.wire.viewSchema.parse({ ...hiveViewOf(state), open: null })).toThrow(TypeError)
+  })
+})
+
 describe('tool target hints', () => {
   it('prefers file basenames, then commands, then queries', () => {
     expect(toolTargetOf('read', '{"file_path":"/x/y/App.tsx"}')).toBe('App.tsx')

@@ -18,7 +18,6 @@ import { UpdateNotice } from './UpdateNotice'
 import { NS } from '../i18n'
 import { IconArrow, IconClose, IconCollapse, IconExpand, IconScroll, IconSound, IconSoundOff } from '../icons'
 import {
-  JAR_CAPACITY,
   MAX_DISPLAY_TASKS,
   activeComboOf,
   isFrenzy,
@@ -31,7 +30,7 @@ import {
   type Translate,
 } from '../model'
 import { SwarmStore } from '../store'
-import { clamp, formatCompact, formatDuration, formatInt, truncate } from '../utils'
+import { formatCompact, formatDuration, formatInt, truncate } from '../utils'
 import type { HiveEvent } from '../../shared/hive'
 import { GardenIcon, GardenMark, GardenView } from './GardenView'
 import { ReportOverlay } from './ReportOverlay'

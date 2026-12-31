@@ -1,4 +1,4 @@
-import { createElement as h, useId, useState } from 'react'
+import { Fragment, createElement as h, useId, useState } from 'react'
 import { WorkerInspector, clockOf } from './HiveView'
 import { GardenMark } from './GardenView'
 import { IconClose } from '../icons'

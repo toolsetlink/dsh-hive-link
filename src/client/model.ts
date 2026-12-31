@@ -546,10 +546,6 @@ export function taskSignature(tasks: readonly HiveTaskView[]): string {
   return tasks.map(task => `${task.id}:${task.status}:${task.ownerId ?? ''}:${task.ownerName ?? ''}:${task.subject}:${task.blocked ? '1' : '0'}`).join('|')
 }
 
-export function agentSignature(agents: readonly HiveAgentView[]): string {
-  return agents.map(agent => `${agent.id}:${agent.displayName}:${agent.running ? '1' : '0'}:${agent.lastAt ?? 0}`).join('|')
-}
-
 export function maxSeqOf(events: readonly HiveEvent[]): number {
   let max = 0
   for (const event of events) if (event.seq > max) max = event.seq

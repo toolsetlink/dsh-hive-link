@@ -1,112 +1,201 @@
-import { z } from 'zod'
-import { HIVE_VIEW_VERSION, type HiveState, type HiveView } from '../shared/hive'
+import { HIVE_PROJECTION_KEY, HIVE_VIEW_VERSION, type HiveState, type HiveView } from '../shared/hive'
 import { applyHiveEvent, initialHiveState } from '../shared/fold'
 export { applyHiveEvent, initialHiveState, isWriteTool, toolTargetOf } from '../shared/fold'
 
-const hiveEventSchema = z.object({
-  seq: z.number().int().nonnegative(),
-  time: z.number().nonnegative(),
-  kind: z.string(),
-  tool: z.string().optional(),
-  target: z.string().optional(),
-  callId: z.string().optional(),
-  ok: z.boolean().optional(),
-  ms: z.number().nonnegative().optional(),
-  outTokens: z.number().int().nonnegative().optional(),
-  inTokens: z.number().int().nonnegative().optional(),
-  error: z.string().optional(),
-  reason: z.string().optional(),
-  enabled: z.boolean().optional(),
-  taskId: z.string().optional(),
-  subject: z.string().optional(),
-  status: z.enum(['pending', 'in_progress', 'completed']).optional(),
-  ownerName: z.string().optional(),
-  blockedBy: z.number().int().nonnegative().optional(),
-  ready: z.boolean().optional(),
-  childId: z.string().optional(),
-  name: z.string().optional(),
-  label: z.string().optional(),
-  role: z.string().optional(),
-  phase: z.string().optional(),
-  window: z.number().int().positive().optional(),
-  pressureTokens: z.number().int().nonnegative().optional(),
-  model: z.string().optional(),
-  reclaimed: z.number().int().nonnegative().optional(),
-  pruned: z.boolean().optional(),
-  path: z.string().optional(),
-  fileOp: z.enum(['read', 'write']).optional(),
-  text: z.string().optional(),
-}).passthrough()
+/**
+ * The Session-projection registry validates persisted state and outgoing wire
+ * payloads through `schema.parse`. Only that one method is required, so a
+ * small hand-written validator replaces zod here: bundling zod pulled its
+ * 60-language message catalogue (~257 KB of the ~466 KB host bundle) in for
+ * two shape checks. Schemastery is not an option because it exposes a callable
+ * schema, not zod's `parse` contract.
+ */
+export interface ParseSchema<T> {
+  parse(value: unknown): T
+}
 
-const countsSchema = z.object({
-  inTokens: z.number().int().nonnegative(),
-  outTokens: z.number().int().nonnegative(),
-  cacheReadTokens: z.number().int().nonnegative(),
-  cacheWriteTokens: z.number().int().nonnegative(),
-  reasoningTokens: z.number().int().nonnegative(),
-  toolCalls: z.number().int().nonnegative(),
-  toolErrors: z.number().int().nonnegative(),
-  assistantMessages: z.number().int().nonnegative(),
-  userMessages: z.number().int().nonnegative(),
-  steps: z.number().int().nonnegative(),
-  turns: z.number().int().nonnegative(),
-  writeOps: z.number().int().nonnegative(),
-  compactions: z.number().int().nonnegative(),
-  reclaimedTokens: z.number().int().nonnegative(),
-}).passthrough()
+type Check = (value: unknown, path: string) => void
+type Shape = Readonly<Record<string, Check>>
 
-const openCallSchema = z.object({
-  callId: z.string(),
-  time: z.number().nonnegative(),
-  tool: z.string(),
-  target: z.string().optional(),
-}).passthrough()
+function invalid(path: string, expected: string): never {
+  throw new TypeError(`hive projection ${path}: expected ${expected}`)
+}
 
-const fileSchema = z.object({
-  path: z.string(),
-  name: z.string(),
-  reads: z.number().int().nonnegative(),
-  writes: z.number().int().nonnegative(),
-  lastAt: z.number().nonnegative(),
-}).passthrough()
+const number: Check = (value, path) => {
+  if (typeof value !== 'number' || !Number.isFinite(value)) invalid(path, 'a number')
+}
 
-const messageSchema = z.object({
-  seq: z.number().int().nonnegative(),
-  time: z.number().nonnegative(),
-  to: z.string().optional(),
-  text: z.string().optional(),
-}).passthrough()
+const nonNegative: Check = (value, path) => {
+  number(value, path)
+  if ((value as number) < 0) invalid(path, 'a non-negative number')
+}
 
-export const hiveStateSchema = z.object({
-  cut: z.number().int().nonnegative(),
-  departure: z.number().optional(),
-  firstAt: z.number().nonnegative().optional(),
-  lastAt: z.number().nonnegative().optional(),
-  counts: countsSchema,
-  inFlight: z.record(z.string(), openCallSchema),
-  recent: z.array(hiveEventSchema),
-  contextWindow: z.number().int().positive().optional(),
-  pressureTokens: z.number().int().nonnegative().optional(),
-  model: z.string().optional(),
-  files: z.array(fileSchema),
-  messages: z.array(messageSchema),
-}).passthrough()
+const nonNegativeInt: Check = (value, path) => {
+  nonNegative(value, path)
+  if (!Number.isInteger(value)) invalid(path, 'an integer')
+}
 
-export const hiveViewSchema = z.object({
-  v: z.number().int(),
-  cut: z.number().int().nonnegative(),
-  departure: z.number().optional(),
-  firstAt: z.number().nonnegative().optional(),
-  lastAt: z.number().nonnegative().optional(),
-  counts: countsSchema,
-  open: z.array(openCallSchema),
-  recent: z.array(hiveEventSchema),
-  contextWindow: z.number().int().positive().optional(),
-  pressureTokens: z.number().int().nonnegative().optional(),
-  model: z.string().optional(),
-  files: z.array(fileSchema),
-  messages: z.array(messageSchema),
-}).passthrough()
+const positiveInt: Check = (value, path) => {
+  nonNegativeInt(value, path)
+  if ((value as number) <= 0) invalid(path, 'a positive integer')
+}
+
+const string: Check = (value, path) => {
+  if (typeof value !== 'string') invalid(path, 'a string')
+}
+
+const boolean: Check = (value, path) => {
+  if (typeof value !== 'boolean') invalid(path, 'a boolean')
+}
+
+const optional = (check: Check): Check => (value, path) => {
+  if (value !== undefined) check(value, path)
+}
+
+const oneOf = (...values: readonly string[]): Check => (value, path) => {
+  if (typeof value !== 'string' || !values.includes(value)) invalid(path, `one of ${values.join(', ')}`)
+}
+
+const arrayOf = (check: Check): Check => (value, path) => {
+  if (!Array.isArray(value)) invalid(path, 'an array')
+  value.forEach((item, index) => check(item, `${path}[${index}]`))
+}
+
+const recordOf = (check: Check): Check => (value, path) => {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) invalid(path, 'an object')
+  for (const [key, item] of Object.entries(value)) check(item, `${path}.${key}`)
+}
+
+function objectOf(shape: Shape): Check {
+  return (value, path) => {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) invalid(path, 'an object')
+    const record = value as Record<string, unknown>
+    for (const [key, check] of Object.entries(shape)) check(record[key], `${path}.${key}`)
+  }
+}
+
+function schemaOf<T>(shape: Shape): ParseSchema<T> {
+  const check = objectOf(shape)
+  return {
+    parse(value: unknown): T {
+      check(value, '$')
+      return value as T
+    },
+  }
+}
+
+const hiveEventShape: Shape = {
+  seq: nonNegativeInt,
+  time: nonNegative,
+  kind: string,
+  tool: optional(string),
+  target: optional(string),
+  callId: optional(string),
+  ok: optional(boolean),
+  ms: optional(nonNegative),
+  outTokens: optional(nonNegativeInt),
+  inTokens: optional(nonNegativeInt),
+  error: optional(string),
+  reason: optional(string),
+  enabled: optional(boolean),
+  taskId: optional(string),
+  subject: optional(string),
+  status: optional(oneOf('pending', 'in_progress', 'completed')),
+  ownerName: optional(string),
+  blockedBy: optional(nonNegativeInt),
+  ready: optional(boolean),
+  childId: optional(string),
+  name: optional(string),
+  label: optional(string),
+  role: optional(string),
+  phase: optional(string),
+  window: optional(positiveInt),
+  pressureTokens: optional(nonNegativeInt),
+  model: optional(string),
+  reclaimed: optional(nonNegativeInt),
+  pruned: optional(boolean),
+  path: optional(string),
+  fileOp: optional(oneOf('read', 'write')),
+  text: optional(string),
+}
+
+const countsShape: Shape = {
+  inTokens: nonNegativeInt,
+  outTokens: nonNegativeInt,
+  cacheReadTokens: nonNegativeInt,
+  cacheWriteTokens: nonNegativeInt,
+  reasoningTokens: nonNegativeInt,
+  toolCalls: nonNegativeInt,
+  toolErrors: nonNegativeInt,
+  assistantMessages: nonNegativeInt,
+  userMessages: nonNegativeInt,
+  steps: nonNegativeInt,
+  turns: nonNegativeInt,
+  writeOps: nonNegativeInt,
+  compactions: nonNegativeInt,
+  reclaimedTokens: nonNegativeInt,
+}
+
+const openCallShape: Shape = {
+  callId: string,
+  time: nonNegative,
+  tool: string,
+  target: optional(string),
+}
+
+const fileShape: Shape = {
+  path: string,
+  name: string,
+  reads: nonNegativeInt,
+  writes: nonNegativeInt,
+  lastAt: nonNegative,
+}
+
+const messageShape: Shape = {
+  seq: nonNegativeInt,
+  time: nonNegative,
+  to: optional(string),
+  text: optional(string),
+}
+
+const hiveEventCheck = objectOf(hiveEventShape)
+const countsCheck = objectOf(countsShape)
+const openCallCheck = objectOf(openCallShape)
+
+const stateShape: Shape = {
+  cut: nonNegativeInt,
+  departure: optional(number),
+  firstAt: optional(nonNegative),
+  lastAt: optional(nonNegative),
+  counts: countsCheck,
+  inFlight: recordOf(openCallCheck),
+  recent: arrayOf(hiveEventCheck),
+  contextWindow: optional(positiveInt),
+  pressureTokens: optional(nonNegativeInt),
+  model: optional(string),
+  files: arrayOf(objectOf(fileShape)),
+  messages: arrayOf(objectOf(messageShape)),
+}
+
+const viewShape: Shape = {
+  v: nonNegativeInt,
+  cut: nonNegativeInt,
+  departure: optional(number),
+  firstAt: optional(nonNegative),
+  lastAt: optional(nonNegative),
+  counts: countsCheck,
+  open: arrayOf(openCallCheck),
+  recent: arrayOf(hiveEventCheck),
+  contextWindow: optional(positiveInt),
+  pressureTokens: optional(nonNegativeInt),
+  model: optional(string),
+  files: arrayOf(objectOf(fileShape)),
+  messages: arrayOf(objectOf(messageShape)),
+}
+
+export const hiveStateSchema = schemaOf<HiveState>(stateShape)
+
+export const hiveViewSchema = schemaOf<HiveView>(viewShape)
 
 export function hiveViewOf(state: HiveState): HiveView {
   return {
@@ -127,7 +216,7 @@ export function hiveViewOf(state: HiveState): HiveView {
 }
 
 export const hiveProjectionDefinition = {
-  key: 'hive',
+  key: HIVE_PROJECTION_KEY,
   stateVersion: 2,
   stateSchema: hiveStateSchema,
   init: (_header: unknown, inheritedEventCount: unknown) => initialHiveState(inheritedEventCount),
