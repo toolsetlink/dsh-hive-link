@@ -50,7 +50,7 @@ describe('0.7.1 visual fixes', () => {
     expect(ruleOf('.hv-cell-subject')).toContain('clamp(')
     expect(css).toContain('@container hv (max-width: 519px)')
     expect(css).toContain('@container hv (max-width: 341px)')
-    expect(css).toContain('@container hv (min-width: 520px)')
+    expect(css).toContain('@container hv (min-width: 420px)')
     expect(css).toContain('-webkit-line-clamp: 3')
   })
 
@@ -59,7 +59,8 @@ describe('0.7.1 visual fixes', () => {
     expect(root).toContain('box-sizing: border-box')
     expect(root).toContain('padding: var(--hv-space-page) var(--btn-pad-m)')
     expect(root).toContain('--hv-space-page: var(--btn-pad-s)')
-    expect(root).toContain('scrollbar-gutter: stable both-edges')
+    expect(root).toContain('--hv-scrollbar-comp: 5px')
+    expect(root).toContain('padding-right: calc(var(--btn-pad-m) + var(--hv-scrollbar-comp))')
   })
 
   it('drops zero secondary metrics and falls back to one placeholder line', () => {
@@ -69,8 +70,10 @@ describe('0.7.1 visual fixes', () => {
     const html = renderToStaticMarkup(h(ReportOverlay, { snapshot: withWorker, t, onClose: () => {} }))
     expect(html).toContain('蜂群成员')
     expect(html).not.toContain('最高连击')
+    expect(html).toContain('这轮没有更多数据')
     const empty = renderToStaticMarkup(h(ReportOverlay, { snapshot: reportSnapshot(), t, onClose: () => {} }))
     expect(empty).toContain('这轮还没有可统计的次要数据')
+    expect(empty).toContain('这轮没有更多数据')
   })
 
   it('keeps the harvest bars and fold-out honest', () => {
