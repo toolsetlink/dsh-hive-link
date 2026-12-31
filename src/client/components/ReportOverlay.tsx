@@ -118,6 +118,13 @@ export function ReportOverlay({ snapshot, t, onClose, returnFocus, rich }: Repor
     { key: 'report.stats.bestCombo', value: combo, text: formatInt(combo) },
     { key: 'report.stats.compactions', value: snapshot.totals.compactions, text: formatInt(snapshot.totals.compactions) },
   ]).filter(item => item.value > 0)
+  const moreRows = ([
+    { key: 'report.stats.compactions', value: snapshot.totals.compactions, text: formatInt(snapshot.totals.compactions) },
+    { key: 'report.stats.reclaimed', value: rich?.reclaimed, text: rich?.reclaimed === undefined ? '—' : formatCompact(rich.reclaimed) },
+    { key: 'report.stats.cache', value: richCache, text: richCache === undefined || !Number.isFinite(richCache) ? '—' : `${Math.round(richCache)}%` },
+    { key: 'report.stats.files', value: rich?.files, text: rich?.files === undefined ? '—' : formatInt(rich.files) },
+    { key: 'report.stats.messages', value: richMessages, text: formatInt(richMessages) },
+  ]).filter(row => row.value !== undefined && Number.isFinite(row.value) && row.value > 0)
   const crew = snapshot.agents.filter(agent => agent.id !== mvp?.id)
   const shownCrew = showAllMembers ? crew : crew.slice(0, 3)
   const hiddenCrew = crew.length - shownCrew.length
@@ -263,13 +270,15 @@ export function ReportOverlay({ snapshot, t, onClose, returnFocus, rich }: Repor
 
             <details className="hv-report-more">
               <summary>{t('report.more')}</summary>
-              <dl>
-                <div><dt>{t('report.stats.compactions')}</dt><dd>{formatInt(snapshot.totals.compactions)}</dd></div>
-                <div><dt>{t('report.stats.reclaimed')}</dt><dd>{rich?.reclaimed === undefined ? '—' : formatCompact(rich.reclaimed)}</dd></div>
-                <div><dt>{t('report.stats.cache')}</dt><dd>{richCache === undefined || !Number.isFinite(richCache) ? '—' : `${Math.round(richCache)}%`}</dd></div>
-                <div><dt>{t('report.stats.files')}</dt><dd>{rich?.files === undefined ? '—' : formatInt(rich.files)}</dd></div>
-                <div><dt>{t('report.stats.messages')}</dt><dd>{formatInt(richMessages)}</dd></div>
-              </dl>
+              {moreRows.length === 0 ? (
+                <p className="hv-report-more-empty">{t('report.moreEmpty')}</p>
+              ) : (
+                <dl>
+                  {moreRows.map(row => (
+                    <div key={row.key}><dt>{t(row.key)}</dt><dd>{row.text}</dd></div>
+                  ))}
+                </dl>
+              )}
             </details>
 
             <p className="hv-report-note">{t('report.observedNote')}</p>

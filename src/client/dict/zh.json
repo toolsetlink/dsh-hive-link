@@ -161,6 +161,7 @@
   "report.honeyRate": "平均 {value}/小时",
   "report.mvp.share": "占本轮采蜜 {pct}%",
   "report.more": "更多数据",
+  "report.moreEmpty": "这轮没有更多数据",
   "report.secondaryEmpty": "这轮还没有可统计的次要数据",
   "report.empty.title": "还没开始采蜜",
   "report.empty.body": "这个会话还没有可统计的任务、工具调用或 token。等蜂群出发后再来看。",
