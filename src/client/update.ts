@@ -1,6 +1,7 @@
+import { apiUrl } from './api'
+
 const hour = 60 * 60 * 1000
 const retryAfterFailure = 60 * 1000
-const endpoint = 'api/dsh-hive-link/version'
 
 export type UpdateState = 'idle' | 'checking' | 'current' | 'available' | 'unavailable'
 
@@ -34,7 +35,7 @@ export function createUpdateChecker(fetcher: UpdateFetcher = (url, init) => fetc
 
   async function lookup(): Promise<void> {
     try {
-      const response = await fetcher(endpoint, { method: 'POST', signal: AbortSignal.timeout(10000) })
+      const response = await fetcher(apiUrl('version'), { method: 'POST', signal: AbortSignal.timeout(10000) })
       if (!response.ok) throw new Error('Version check failed')
       const data = await response.json() as { latest?: unknown } | null
       const latest = typeof data?.latest === 'string' ? data.latest : null

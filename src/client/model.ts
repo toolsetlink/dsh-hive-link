@@ -1,5 +1,5 @@
 import type { HiveCounts, HiveEvent, HiveFileStat, HiveMessage, HiveOpenCall } from '../shared/hive'
-import { asRecord, callsignCode, numOf, shortHash, textOf, truncate, type Rec } from './utils'
+import { asRecord, callsignCode, numOfOr, shortHash, textOf, truncate, type Rec } from './utils'
 
 export type Translate = (key: string, params?: Record<string, string | number>) => string
 
@@ -50,22 +50,8 @@ export interface HiveTaskView {
   blocked: boolean
 }
 
-export interface HiveTotals {
-  inTokens: number
-  outTokens: number
-  cacheReadTokens: number
-  cacheWriteTokens: number
-  reasoningTokens: number
-  toolCalls: number
-  toolErrors: number
-  writeOps: number
-  assistantMessages: number
-  userMessages: number
-  turns: number
-  steps: number
-  compactions: number
-  reclaimedTokens: number
-}
+/** The family roll-up uses the same fields as the host-side hive counts. */
+export type HiveTotals = HiveCounts
 
 export interface FamilyView {
   sessionId: string
@@ -165,20 +151,20 @@ function countsOf(value: unknown): Partial<HiveCounts> {
   const rec = asRecord(value)
   if (rec === null) return {}
   return {
-    inTokens: numOf(rec.inTokens),
-    outTokens: numOf(rec.outTokens),
-    cacheReadTokens: numOf(rec.cacheReadTokens),
-    cacheWriteTokens: numOf(rec.cacheWriteTokens),
-    reasoningTokens: numOf(rec.reasoningTokens),
-    toolCalls: numOf(rec.toolCalls),
-    toolErrors: numOf(rec.toolErrors),
-    assistantMessages: numOf(rec.assistantMessages),
-    userMessages: numOf(rec.userMessages),
-    steps: numOf(rec.steps),
-    turns: numOf(rec.turns),
-    writeOps: numOf(rec.writeOps),
-    compactions: numOf(rec.compactions),
-    reclaimedTokens: numOf(rec.reclaimedTokens),
+    inTokens: numOfOr(rec.inTokens),
+    outTokens: numOfOr(rec.outTokens),
+    cacheReadTokens: numOfOr(rec.cacheReadTokens),
+    cacheWriteTokens: numOfOr(rec.cacheWriteTokens),
+    reasoningTokens: numOfOr(rec.reasoningTokens),
+    toolCalls: numOfOr(rec.toolCalls),
+    toolErrors: numOfOr(rec.toolErrors),
+    assistantMessages: numOfOr(rec.assistantMessages),
+    userMessages: numOfOr(rec.userMessages),
+    steps: numOfOr(rec.steps),
+    turns: numOfOr(rec.turns),
+    writeOps: numOfOr(rec.writeOps),
+    compactions: numOfOr(rec.compactions),
+    reclaimedTokens: numOfOr(rec.reclaimedTokens),
   }
 }
 
@@ -208,9 +194,9 @@ function filesOf(value: unknown): HiveFileStat[] {
     out.push({
       path,
       name,
-      reads: numOf(rec.reads),
-      writes: numOf(rec.writes),
-      lastAt: numOf(rec.lastAt),
+      reads: numOfOr(rec.reads),
+      writes: numOfOr(rec.writes),
+      lastAt: numOfOr(rec.lastAt),
     })
   }
   return out
@@ -240,7 +226,7 @@ function opensOf(value: unknown): HiveOpenCall[] {
     const tool = textOf(rec.tool)
     if (callId === undefined || tool === undefined) continue
     const target = textOf(rec.target)
-    out.push({ callId, time: numOf(rec.time), tool, ...(target === undefined ? {} : { target }) })
+    out.push({ callId, time: numOfOr(rec.time), tool, ...(target === undefined ? {} : { target }) })
   }
   return out
 }
@@ -268,7 +254,7 @@ function rowOf(id: string, value: unknown): RawRow | null {
     ...(textOf(rec.origin) === undefined ? {} : { origin: textOf(rec.origin) }),
     running: rec.running === true,
     blank: rec.blank === true,
-    updatedAt: numOf(rec.updatedAt),
+    updatedAt: numOfOr(rec.updatedAt),
     projections: asRecord(rec.projectionValues) ?? {},
   }
 }
@@ -505,7 +491,7 @@ export function buildFamily(snapshot: unknown, sessionId: string, t: Translate):
       open,
       recent,
       departure: typeof hive?.departure === 'number' ? hive.departure : undefined,
-      cut: typeof hive?.cut === 'number' ? hive.cut : numOf(identity?.seq),
+      cut: typeof hive?.cut === 'number' ? hive.cut : numOfOr(identity?.seq),
       ...(agentFirst === undefined ? {} : { firstAt: agentFirst }),
       ...(agentLast === undefined ? {} : { lastAt: agentLast }),
       updatedAt: row.updatedAt,

@@ -1,6 +1,6 @@
 {
   "name": "dsh-hive-link",
-  "version": "0.6.4",
+  "version": "0.7.0",
   "description": "Hive Link visualizes multi-agent sessions in DeepSeek Harness as a live 3D bee garden. Watch tool calls, task progress and context, or replay a recorded session in the conversation view, right sidebar and colony overview.",
   "author": "toolsetlink",
   "repository": {
@@ -40,7 +40,11 @@
     "dsh": ">=0.2.0-rc.2"
   },
   "peerDependencies": {
+    "@deepseek-ai/dsh-api-remotes": ">=0.2.0-rc.2",
+    "@deepseek-ai/dsh-client-connection": ">=0.2.0-rc.2",
+    "@deepseek-ai/dsh-client-locale": ">=0.2.0-rc.2",
     "@deepseek-ai/dsh-client-ui-conversation": ">=0.2.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-settings": ">=0.2.0-rc.2",
     "@deepseek-ai/dsh-client-ui-sidebar-right": ">=0.2.0-rc.2",
     "@deepseek-ai/dsh-session-projection": ">=0.2.0-rc.2",
     "@deepseek-ai/schemastery": "^3.18.2 || >=3.18.6-alpha.2 <4.0.0",
@@ -48,7 +52,19 @@
     "react-dom": "^18.3.1 || ^19.3.1"
   },
   "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-api-remotes": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-connection": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-locale": {
+      "optional": true
+    },
     "@deepseek-ai/dsh-client-ui-conversation": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-ui-settings": {
       "optional": true
     },
     "@deepseek-ai/dsh-client-ui-sidebar-right": {
@@ -66,7 +82,10 @@
   },
   "main": "lib/index.js",
   "exports": {
-    ".": "./lib/index.js",
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
     "./client": "./lib/client.js",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json",
@@ -74,6 +93,9 @@
   },
   "files": [
     "lib/index.js",
+    "lib/index.d.ts",
+    "lib/host",
+    "lib/shared",
     "lib/client.js",
     "cordis.patch.yml",
     "icon.svg",

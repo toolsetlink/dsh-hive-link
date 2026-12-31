@@ -1,6 +1,7 @@
 import { Fragment, createElement as h, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { HiveOverviewDayPoint, HiveOverviewHive, HiveOverviewMonthPoint, HiveOverviewResult, OverviewRange } from '../../shared/overview'
 import type { Translate } from '../model'
+import { apiUrl } from '../api'
 import { formatCompact, formatInt } from '../utils'
 import { EYEBROW, plural } from '../i18n'
 import { IconArrow } from '../icons'
@@ -99,7 +100,7 @@ function monthlyTrend(months: readonly HiveOverviewMonthPoint[], t: Translate): 
 }
 
 async function requestOverview(range: OverviewRange, refresh: boolean, signal: AbortSignal): Promise<HiveOverviewResult> {
-  const response = await fetch('api/dsh-hive-link/overview', {
+  const response = await fetch(apiUrl('overview'), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ range, refresh }),

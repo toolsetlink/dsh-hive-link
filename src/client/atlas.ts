@@ -1,6 +1,6 @@
 import type { HiveMessage } from '../shared/hive'
 import type { HiveAgentView, HiveTotals } from './model'
-import { numOf, textOf, type Rec } from './utils'
+import { numOfOr, textOf, type Rec } from './utils'
 
 /** Values the Atlas panels read from host projections (all optional: capability absent is fine). */
 export interface ContextPressureValue {
@@ -263,7 +263,7 @@ export function compactionEventsOf(agents: readonly HiveAgentView[]): Array<{ ag
   for (const agent of agents) {
     for (const event of agent.recent) {
       if (event.kind !== 'compaction') continue
-      out.push({ agent, seq: event.seq, time: event.time, reclaimed: Math.round(numOf(event.reclaimed)), pruned: event.pruned === true })
+      out.push({ agent, seq: event.seq, time: event.time, reclaimed: Math.round(numOfOr(event.reclaimed)), pruned: event.pruned === true })
     }
   }
   return out.sort((a, b) => b.time - a.time || b.seq - a.seq)
@@ -286,8 +286,8 @@ export function readOutline(value: unknown): OutlineTurn[] {
   for (const item of value) {
     const rec = item !== null && typeof item === 'object' && !Array.isArray(item) ? item as Rec : null
     if (rec === null) continue
-    const turn = numOf(rec.turn)
-    const seq = numOf(rec.seq)
+    const turn = numOfOr(rec.turn)
+    const seq = numOfOr(rec.seq)
     const prompt = textOf(rec.prompt) ?? ''
     const response = textOf(rec.response) ?? ''
     out.push({ turn, seq, prompt, response })

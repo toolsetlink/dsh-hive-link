@@ -1,4 +1,5 @@
 import { filePathOf, isReadTool, isWriteTool } from './fold'
+import { asRecord, basenameOf, clip, numOf, pad2, textOf } from './value'
 
 export type OverviewRange = '7d' | '30d' | 'all'
 
@@ -168,37 +169,8 @@ export interface HiveOverviewSnapshotMeta {
   lastError?: string
 }
 
-function recordOf(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : null
-}
-
-function textOf(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim() !== '' ? value : undefined
-}
-
-function numOf(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
-}
-
 function intOf(value: unknown): number {
   return Math.max(0, Math.round(numOf(value) ?? 0))
-}
-
-function clip(value: string, max: number): string {
-  const flat = value.replace(/\s+/g, ' ').trim()
-  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat
-}
-
-function basenameOf(value: string): string {
-  const flat = value.replace(/\\/g, '/').replace(/\/+$/, '')
-  const name = flat.slice(flat.lastIndexOf('/') + 1)
-  return name === '' ? flat || value : name
-}
-
-function pad2(value: number): string {
-  return String(value).padStart(2, '0')
 }
 
 export function overviewDayKey(time: number): string {
@@ -230,7 +202,7 @@ function fileCountOf(day: HiveOverviewDay, path: string): HiveOverviewFileCount 
 function parsedArgs(value: unknown): Record<string, unknown> | null {
   if (typeof value !== 'string' || value.trim() === '') return null
   try {
-    return recordOf(JSON.parse(value))
+    return asRecord(JSON.parse(value))
   } catch {
     return null
   }
@@ -253,14 +225,14 @@ export function summarizeHiveSession(
   let lastAt = header.createdAt
 
   for (const raw of events) {
-    const event = recordOf(raw)
+    const event = asRecord(raw)
     if (event === null) continue
     const seq = numOf(event.seq)
     const time = numOf(event.time)
     const type = textOf(event.type)
     if (time === undefined || type === undefined) continue
     if (seq !== undefined && seq < cut) continue
-    const data = recordOf(event.data) ?? {}
+    const data = asRecord(event.data) ?? {}
     firstAt = Math.min(firstAt, time)
     lastAt = Math.max(lastAt, time)
 
@@ -284,7 +256,7 @@ export function summarizeHiveSession(
       }
       case 'assistant/message': {
         const day = dayOf(days, time)
-        const usage = recordOf(data.usage) ?? {}
+        const usage = asRecord(data.usage) ?? {}
         day.assistantMessages += 1
         day.inTokens += intOf(usage.inputTokens)
         day.outTokens += intOf(usage.outputTokens)
@@ -312,7 +284,7 @@ export function summarizeHiveSession(
         break
       }
       case 'tool/result': {
-        const message = recordOf(data.message) ?? {}
+        const message = asRecord(data.message) ?? {}
         const callId = textOf(message.toolCallId) ?? textOf(data.callId) ?? `seq-${seq ?? 0}`
         const tool = openCalls.get(callId) ?? 'tool'
         if (data.error !== undefined || message.isError === true) {

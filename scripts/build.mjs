@@ -1,7 +1,9 @@
+import { execFileSync } from 'node:child_process'
 import { build } from 'esbuild'
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gzipSync } from 'node:zlib'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const pkg = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'))
@@ -9,6 +11,9 @@ const out = (file) => resolve(root, 'lib', file)
 
 /** Host bundle budget: keeps the plugin load cheap and catches dependency creep. */
 const HOST_BUNDLE_MAX_BYTES = 80 * 1024
+/** Client bundle budget: three.js is the bulk, so a 3% allowance guards creep. */
+const CLIENT_BUNDLE_MAX_BYTES = 830 * 1024
+const CLIENT_GZIP_MAX_BYTES = 230 * 1024
 
 await mkdir(resolve(root, 'lib'), { recursive: true })
 
@@ -21,7 +26,7 @@ await build({
   external: ['@deepseek-ai/schemastery'],
   minify: true,
   outfile: out('index.js'),
-  sourcemap: false,
+  sourcemap: 'external',
   legalComments: 'none',
   logLevel: 'info',
 })
@@ -49,19 +54,48 @@ await build({
   external: ['react', 'react-dom'],
   loader: { '.css': 'text' },
   outfile: out('client.js'),
-  sourcemap: false,
+  sourcemap: 'external',
   legalComments: 'none',
   define: { 'process.env.NODE_ENV': '"production"' },
   logLevel: 'info',
 })
 
 const raw = await readFile(out('client.js'), 'utf8')
-const wrapped = [
+const wrapper = [
   `window.__ModuleLoader__.load({ id: ${JSON.stringify(pkg.name)}, factory: (require) => {`,
   'var module = { exports: {} }; var exports = module.exports;',
-  raw,
+]
+const suffix = [
   'return module.exports;',
   '} });',
-  '',
-].join('\n')
+]
+const wrapped = [...wrapper, raw, ...suffix, '//# sourceMappingURL=client.js.map', ''].join('\n')
 await writeFile(out('client.js'), wrapped)
+
+// The module-loader wrapper prepends two lines, so shift the external sourcemap
+// by the same amount to keep stack traces pointing at the original sources.
+const clientMap = JSON.parse(await readFile(out('client.js.map'), 'utf8'))
+clientMap.mappings = ';'.repeat(wrapper.length) + clientMap.mappings
+await writeFile(out('client.js.map'), JSON.stringify(clientMap))
+
+const clientSize = (await stat(out('client.js'))).size
+const clientKb = (clientSize / 1024).toFixed(1)
+const clientGzipKb = (gzipSync(wrapped).length / 1024).toFixed(1)
+if (clientSize > CLIENT_BUNDLE_MAX_BYTES || gzipSync(wrapped).length > CLIENT_GZIP_MAX_BYTES) {
+  throw new Error(
+    `lib/client.js is ${clientKb} KB raw / ${clientGzipKb} KB gzip, over the `
+    + `${CLIENT_BUNDLE_MAX_BYTES / 1024} KB raw / ${CLIENT_GZIP_MAX_BYTES / 1024} KB gzip client budget. `
+    + 'Move optional logic behind a lazy import or reuse an existing module.',
+  )
+}
+console.log(`lib/client.js ${clientKb} KB raw / ${clientGzipKb} KB gzip `
+  + `(budget ${CLIENT_BUNDLE_MAX_BYTES / 1024} KB / ${CLIENT_GZIP_MAX_BYTES / 1024} KB)`)
+
+// Emit the host declarations so DSH consumers and editors can resolve the
+// plugin entry, then expose them through a single `lib/index.d.ts` facade.
+execFileSync(process.execPath, [
+  resolve(root, 'node_modules/typescript/bin/tsc'),
+  '--project', resolve(root, 'tsconfig.build.json'),
+], { stdio: 'inherit' })
+await writeFile(out('index.d.ts'), "export * from './host/index.js'\n")
+console.log('lib/index.d.ts emitted for the host entry')
