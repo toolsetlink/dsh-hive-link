@@ -2,25 +2,27 @@ import { asRecord, numOf } from '../shared/value'
 import { readLocal, writeLocal } from './utils'
 
 export const STAR_PROMPT_KEY = 'dsh-hive.starPrompt'
-export const STAR_PROMPT_SNOOZE_MS = 14 * 24 * 60 * 60 * 1000
-export const STAR_PROMPT_MAX_SHOWS = 2
+/** One invitation per 30 days; there is no lifetime cap any more. */
+export const STAR_PROMPT_SNOOZE_MS = 30 * 24 * 60 * 60 * 1000
+/** An invitation only counts as shown once it stayed visible this long. */
+export const STAR_PROMPT_EXPOSURE_MS = 1500
 
 export interface StarPromptState {
-  /** How many times the prompt has actually been shown. */
+  /** Invitations that actually stayed visible for the exposure window. */
   shown: number
   lastShownAt?: number
-  /** A provisional snooze is written at show time, so an abandoned prompt still waits. */
+  /** Cooldown end; written at show time and by “maybe later”. */
   snoozeUntil?: number
-  /** Set after the primary GitHub Star link is used; never prompt again. */
+  /** Set after the GitHub Star link is used; never invite again. */
   starred: boolean
-  /** Set by “不再提示”; never prompt again. */
+  /** Set by “don't ask again”; never invite again. */
   dismissed: boolean
 }
 
 const EMPTY: StarPromptState = { shown: 0, starred: false, dismissed: false }
 
-// Closing and reopening settings in one page load must not show the prompt twice.
-let shownInPage = false
+// One invitation per page load: the settings card and the About panel share it.
+let invitedInPage = false
 
 function stateOf(raw: string | null): StarPromptState {
   if (raw === null || raw.trim() === '') return { ...EMPTY }
@@ -50,55 +52,57 @@ function writeStarPromptState(state: StarPromptState): void {
   writeLocal(STAR_PROMPT_KEY, JSON.stringify(state))
 }
 
-function eligible(state: StarPromptState, now: number): boolean {
+/** Cooldown and permanent opt-outs. The guide gate lives with the caller. */
+export function starInviteEligible(now = Date.now(), state = readStarPromptState()): boolean {
   if (state.starred || state.dismissed) return false
-  if (state.shown >= STAR_PROMPT_MAX_SHOWS) return false
   if (state.snoozeUntil !== undefined && now < state.snoozeUntil) return false
   return true
 }
 
-export function shouldShowStarPrompt(now = Date.now(), state = readStarPromptState()): boolean {
-  return eligible(state, now)
+/**
+ * Claim this page's single invitation slot. Returns false when the cooldown is
+ * active or the slot was already used, so two surfaces never invite twice.
+ */
+export function claimStarInvite(now = Date.now()): boolean {
+  if (invitedInPage) return false
+  if (!starInviteEligible(now)) return false
+  invitedInPage = true
+  return true
 }
 
 /**
- * Claim the one prompt slot for this page load. On success this records the
- * show, increments the cap and starts the 14-day cooling period immediately,
- * so abandoning the dialog still cannot turn into repeated prompts.
+ * Count the invitation after it stayed visible for the exposure window. Esc or
+ * closing earlier leaves no trace, so it can appear again on the next visit.
  */
-export function claimStarPrompt(now = Date.now()): boolean {
-  if (shownInPage) return false
+export function markStarPromptShown(now = Date.now()): void {
   const state = readStarPromptState()
-  if (!eligible(state, now)) return false
-  shownInPage = true
   writeStarPromptState({
     ...state,
     shown: state.shown + 1,
     lastShownAt: now,
     snoozeUntil: now + STAR_PROMPT_SNOOZE_MS,
   })
-  return true
 }
 
-/** “以后再说” / close / backdrop: wait another 14 days from the dismissal. */
+/** “Maybe later”: wait another 30 days from the dismissal. */
 export function snoozeStarPrompt(now = Date.now()): void {
   const state = readStarPromptState()
   writeStarPromptState({ ...state, snoozeUntil: now + STAR_PROMPT_SNOOZE_MS })
 }
 
-/** The primary GitHub Star link was used: stop automatic prompts for good. */
+/** The primary GitHub Star link was used: stop inviting for good. */
 export function markStarPromptStarred(): void {
   const state = readStarPromptState()
   writeStarPromptState({ ...state, starred: true, snoozeUntil: undefined })
 }
 
-/** “不再提示”: stop automatic prompts for good. */
+/** “Don't ask again”: stop inviting for good. */
 export function dismissStarPrompt(): void {
   const state = readStarPromptState()
   writeStarPromptState({ ...state, dismissed: true, snoozeUntil: undefined })
 }
 
-/** Test seam: allow another prompt within the same page load. */
+/** Test seam: allow another invitation within the same page load. */
 export function resetStarPromptForTests(): void {
-  shownInPage = false
+  invitedInPage = false
 }

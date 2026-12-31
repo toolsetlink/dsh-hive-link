@@ -97,3 +97,39 @@ export function IconSettings({ size = 16, className }: IconProps) {
     </svg>
   )
 }
+
+export function IconHelp({ size = 16, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+      <path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 2-2.8 2.2-2.8 4.2" />
+      <path d="M12 17.6v.1" />
+    </svg>
+  )
+}
+
+export function IconGlossary({ size = 16, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v18H6.5A2.5 2.5 0 0 1 4 18.5Z" />
+      <path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H19M8 7h7M8 10.5h5" />
+    </svg>
+  )
+}
+
+export function IconRefresh({ size = 16, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 4v6h6M3.3 10a9 9 0 1 1 1.6 7" />
+    </svg>
+  )
+}
+
+export function IconInfo({ size = 16, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+      <path d="M12 11v5M12 8v.1" />
+    </svg>
+  )
+}

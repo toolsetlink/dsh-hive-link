@@ -1,5 +1,6 @@
 import type { StoreSignal, SwarmStore } from './store'
 import { clamp, readLocal, writeLocal } from './utils'
+import { DEFAULT_VOLUME, getHiveSettings, hiveConfigAttached, setHiveSetting, subscribeHiveSettings } from './config'
 
 export interface SoundPrefs {
   enabled: boolean
@@ -59,11 +60,23 @@ class SoundHub {
   private lastPingAt = 0
 
   constructor() {
-    this.enabled = readLocal(SOUND_KEY) === 'on'
-    const stored = Number(readLocal(VOLUME_KEY) ?? '0.6')
-    this.volume = clamp(Number.isFinite(stored) ? stored : 0.6, 0, 1)
+    const stored = Number(readLocal(VOLUME_KEY) ?? String(DEFAULT_VOLUME))
+    const local = {
+      enabled: readLocal(SOUND_KEY) === 'on',
+      volume: clamp(Number.isFinite(stored) ? stored : DEFAULT_VOLUME, 0, 1),
+    }
+    const initial = hiveConfigAttached()
+      ? { enabled: getHiveSettings().sound, volume: getHiveSettings().volume }
+      : local
+    this.enabled = initial.enabled
+    this.volume = initial.volume
     this.snapshot = { enabled: this.enabled, volume: this.volume }
     if (this.enabled) this.armUnlock()
+    // Native DSH config is the source of truth once the host serves it.
+    subscribeHiveSettings(() => {
+      const next = getHiveSettings()
+      this.applySettings(next.sound, next.volume)
+    })
   }
 
   subscribe = (listener: () => void): (() => void) => {
@@ -100,8 +113,27 @@ class SoundHub {
 
   setEnabled(next: boolean): void {
     if (this.enabled === next) return
-    this.enabled = next
+    this.applyEnabled(next)
     writeLocal(SOUND_KEY, next ? 'on' : 'off')
+    void setHiveSetting('sound', next)
+  }
+
+  setVolume(next: number): void {
+    const value = clamp(next, 0, 1)
+    if (this.volume === value) return
+    this.applyVolume(value)
+    writeLocal(VOLUME_KEY, String(value))
+    void setHiveSetting('volume', value)
+  }
+
+  /** Follow a config change made elsewhere (settings card or another device). */
+  private applySettings(sound: boolean, volume: number): void {
+    if (this.volume !== volume) this.applyVolume(volume)
+    if (this.enabled !== sound) this.applyEnabled(sound)
+  }
+
+  private applyEnabled(next: boolean): void {
+    this.enabled = next
     this.publish()
     if (next) {
       this.ensureAudio()
@@ -111,9 +143,8 @@ class SoundHub {
     }
   }
 
-  setVolume(next: number): void {
-    this.volume = clamp(next, 0, 1)
-    writeLocal(VOLUME_KEY, String(this.volume))
+  private applyVolume(next: number): void {
+    this.volume = next
     this.publish()
     if (this.master !== null && this.ctx !== null) {
       this.master.gain.setTargetAtTime(this.masterLevel(), this.ctx.currentTime, 0.04)

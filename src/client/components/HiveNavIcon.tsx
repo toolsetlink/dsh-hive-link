@@ -1,5 +1,5 @@
 import { createElement as h, useSyncExternalStore } from 'react'
-import { getSidebarIcon, subscribeSidebarIcon, type HiveSidebarIcon } from '../panelConfig'
+import { getSidebarIcon, subscribeSidebarIcon, type HiveSidebarIcon } from '../config'
 import { GardenMark } from './GardenView'
 
 /** Draw one of the three selectable nav glyphs. Used by both live nav and previews. */

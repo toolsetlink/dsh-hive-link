@@ -1,80 +1,54 @@
-import { createElement as h, useEffect, useRef } from 'react'
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { createElement as h, useEffect, useState } from 'react'
 import type { Translate } from '../model'
+import { IconStar } from '../icons'
 import { HIVE_REPOSITORY_URL } from '../themes'
-import { IconClose, IconGitHub, IconStar } from '../icons'
+import { guideSeen } from '../guide'
+import {
+  STAR_PROMPT_EXPOSURE_MS,
+  claimStarInvite,
+  dismissStarPrompt,
+  markStarPromptShown,
+  markStarPromptStarred,
+  snoozeStarPrompt,
+} from '../starPrompt'
 
-interface StarPromptProps {
-  t: Translate
-  onStar: () => void
-  onLater: () => void
-  onNever: () => void
-}
+export type StarSurface = 'settings' | 'about'
 
 /**
- * A small modal that appears on top of Hive settings. It is a real dialog:
- * initial focus goes to the GitHub Star link, Tab is trapped inside, and the
- * settings panel is made inert by its owner while this is open.
+ * Inline Star invitation (never a modal). It only appears once the guide is
+ * done, at most once per 30 days and at most once per page load, and it is
+ * only counted after staying visible for the exposure window.
  */
-export function StarPrompt({ t, onStar, onLater, onNever }: StarPromptProps) {
-  const dialogRef = useRef<HTMLElement | null>(null)
-  const starRef = useRef<HTMLAnchorElement | null>(null)
-
+export function StarInvite({ t, surface }: { t: Translate; surface: StarSurface }) {
+  const [open, setOpen] = useState(() => guideSeen() && claimStarInvite())
   useEffect(() => {
-    starRef.current?.focus()
-  }, [])
-
-  const trapTab = (event: ReactKeyboardEvent<HTMLElement>): void => {
-    if (event.key !== 'Tab') return
-    const root = dialogRef.current
-    if (root === null) return
-    const nodes = Array.from(root.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    )).filter(node => node.offsetParent !== null)
-    if (nodes.length === 0) return
-    const first = nodes[0] as HTMLElement
-    const last = nodes[nodes.length - 1] as HTMLElement
-    const active = document.activeElement
-    const inside = active !== null && root.contains(active)
-    if (event.shiftKey) {
-      if (active === first || !inside) {
-        event.preventDefault()
-        last.focus()
-      }
-    } else if (active === last || !inside) {
-      event.preventDefault()
-      first.focus()
-    }
+    if (!open) return
+    const timer = window.setTimeout(() => markStarPromptShown(), STAR_PROMPT_EXPOSURE_MS)
+    return () => window.clearTimeout(timer)
+  }, [open])
+  if (!open) return null
+  const close = (): void => setOpen(false)
+  const star = (): void => {
+    markStarPromptStarred()
+    close()
   }
-
   return (
-    <div className="hv-star-layer" role="presentation"
-      onMouseDown={event => {
-        event.stopPropagation()
-        if (event.target === event.currentTarget) onLater()
-      }}>
-      <section ref={dialogRef} className="hv-star" role="dialog" aria-modal="true"
-        aria-labelledby="hv-star-title" aria-describedby="hv-star-body" onKeyDown={trapTab}>
-        <button type="button" className="hv-icon-btn hv-star-x" onClick={onLater}
-          aria-label={t('star.close')} title={t('star.close')}>
-          <IconClose size={18} />
-        </button>
-        <span className="hv-star-mark" aria-hidden="true"><IconGitHub size={26} /></span>
-        <h2 id="hv-star-title" className="hv-star-title">{t('star.title')}</h2>
-        <p id="hv-star-body" className="hv-star-body">{t('star.body')}</p>
-        <p className="hv-star-repo">{HIVE_REPOSITORY_URL}</p>
-        <a ref={starRef} className="hv-star-primary" href={HIVE_REPOSITORY_URL}
-          target="_blank" rel="noopener noreferrer" onClick={onStar}>
-          <IconStar size={14} />
+    <aside className="hv-star-invite" role="status" data-surface={surface}>
+      <p className="hv-star-invite-title">{t('star.title')}</p>
+      <p className="hv-star-invite-body">{t('star.body')}</p>
+      <div className="hv-star-invite-actions">
+        <a className="hv-star-invite-go" href={HIVE_REPOSITORY_URL} target="_blank" rel="noopener noreferrer" onClick={star}>
+          <IconStar size={13} />
           <span>{t('star.cta')}</span>
           <span className="hv-settings-sr">{t('common.external')}</span>
         </a>
-        <div className="hv-star-foot">
-          <button type="button" className="hv-star-later" onClick={onLater}>{t('star.later')}</button>
-          <span aria-hidden="true">·</span>
-          <button type="button" className="hv-star-never" onClick={onNever}>{t('star.never')}</button>
-        </div>
-      </section>
-    </div>
+        <button type="button" className="hv-star-invite-link" onClick={() => { snoozeStarPrompt(); close() }}>
+          {t('star.later')}
+        </button>
+        <button type="button" className="hv-star-invite-link" onClick={() => { dismissStarPrompt(); close() }}>
+          {t('star.never')}
+        </button>
+      </div>
+    </aside>
   )
 }

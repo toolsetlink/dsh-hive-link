@@ -1,64 +1,136 @@
-import { createElement as h, useCallback, useState, useSyncExternalStore } from 'react'
+import { createElement as h, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { Translate } from '../model'
 import {
   HIVE_SIDEBAR_ICONS,
-  sidebarIconOf,
-  sidebarPanelEnabled,
+  settingsOf,
   type ConfigScope,
+  type HiveSettingKey,
+  type HiveSettings,
   type HiveSidebarIcon,
-} from '../panelConfig'
+  getMigrationReport,
+} from '../config'
+import { REPLAY_SPEEDS, normalizeReplaySpeed } from '../preferences'
+import { CURRENT_THEME_ID, THEME_BUG_URL, THEME_GUIDE_URL, THEME_ISSUES_URL, THEME_PROPOSAL_URL, themeOf } from '../themes'
+import { bundleSizeOf, inspectCapabilities, logCapabilities } from '../capabilities'
+import { HIVE_VERSION } from '../version'
 import { HiveNavGlyph } from './HiveNavIcon'
+import { GardenMark } from './GardenView'
+import { RepositoryRow } from './GardenHelp'
+import { StarInvite } from './StarPrompt'
+import { VersionSection } from './VersionSection'
+
+const RESET_KEYS = ['sidebarPanel', 'sidebarIcon', 'sound', 'volume', 'replaySpeed'] as const
+
+function keyLabel(t: Translate, key: HiveSettingKey): string {
+  if (key === 'sidebarPanel') return t('config.sidebarPanel')
+  if (key === 'sidebarIcon') return t('config.iconStyle')
+  if (key === 'sound') return t('settings.sound')
+  if (key === 'volume') return t('settings.volume')
+  if (key === 'replaySpeed') return t('settings.replaySpeed')
+  return t('settings.theme')
+}
 
 /**
- * Native DSH Settings configuration card. DSH owns persistence through the
- * configForms scope; the card stays deliberately small: one sidebar switch
- * (default on) and one icon style selector.
+ * The single Hive settings surface, rendered by DSH on the Settings page and on
+ * the plugin row. DSH owns persistence through `configForms`; this card only
+ * reads the served scope, writes one field at a time and explains where the
+ * value came from.
  */
 export function ConfigCard({ t, scope }: { t: Translate; scope: ConfigScope }) {
   const subscribe = useCallback((listener: () => void) => {
     const off = scope.subscribe?.(listener)
     return typeof off === 'function' ? off : () => {}
   }, [scope])
-  const snapshot = useCallback(() => {
-    const value = scope.getSnapshot?.()?.value
-    return `${sidebarPanelEnabled(value)}:${sidebarIconOf(value)}`
-  }, [scope])
-  const state = useSyncExternalStore(subscribe, snapshot, snapshot)
-  const enabled = state.startsWith('true:')
-  const icon = state.slice(state.indexOf(':') + 1) as HiveSidebarIcon
-  const [saving, setSaving] = useState<string | null>(null)
-  const [failed, setFailed] = useState(false)
-  const canSave = typeof scope.set === 'function' && saving === null
+  const snapshot = useCallback(() => JSON.stringify(settingsOf(scope.getSnapshot?.()?.value)), [scope])
+  const raw = useSyncExternalStore(subscribe, snapshot, snapshot)
+  const settings = useMemo(() => JSON.parse(raw) as HiveSettings, [raw])
+  const writable = typeof scope.set === 'function'
+  const [saving, setSaving] = useState<HiveSettingKey | null>(null)
+  const [failed, setFailed] = useState<HiveSettingKey | null>(null)
+  const [confirmReset, setConfirmReset] = useState(false)
+  const cancelReset = useRef<HTMLButtonElement | null>(null)
+  useEffect(() => {
+    if (confirmReset) cancelReset.current?.focus()
+  }, [confirmReset])
+  const [resetNote, setResetNote] = useState<string | null>(null)
+  const [noticeClosed, setNoticeClosed] = useState(false)
+  const migration = getMigrationReport()
+  const capabilities = inspectCapabilities()
+  const bundle = bundleSizeOf()
+  const theme = themeOf(settings.theme) ?? themeOf(CURRENT_THEME_ID)
 
-  const persist = async (key: 'sidebarPanel' | 'sidebarIcon', value: unknown): Promise<void> => {
-    if (!canSave || typeof scope.set !== 'function') return
+  const persist = async (key: HiveSettingKey, value: unknown): Promise<boolean> => {
+    if (typeof scope.set !== 'function') {
+      setFailed(key)
+      return false
+    }
     setSaving(key)
-    setFailed(false)
+    setFailed(null)
     try {
       const pending = scope.set(key, value)
       if (pending !== null && typeof pending === 'object' && 'then' in pending) {
-        await (pending as Promise<unknown>)
+        const settled = await (pending as Promise<unknown>)
+        if (settled === false) {
+          setFailed(key)
+          return false
+        }
       }
+      return true
     } catch {
-      setFailed(true)
+      setFailed(key)
+      return false
     } finally {
       setSaving(null)
     }
   }
-  const toggle = (): void => { void persist('sidebarPanel', !enabled) }
-  const chooseIcon = (next: HiveSidebarIcon): void => {
-    if (next !== icon) void persist('sidebarIcon', next)
+
+  const reset = async (): Promise<void> => {
+    setConfirmReset(false)
+    let ok = 0
+    let bad = 0
+    for (const key of RESET_KEYS) {
+      const done = await persist(key, key === 'sidebarPanel' ? true : key === 'sidebarIcon' ? 'garden' : key === 'sound' ? false : key === 'volume' ? 0.6 : 1)
+      if (done) ok += 1
+      else bad += 1
+    }
+    setResetNote(bad === 0 ? t('config.reset.result', { n: ok }) : t('config.reset.resultFailed', { n: ok, m: bad }))
   }
+
+  const notice = ((): { tone: 'info' | 'warn'; text: string } | null => {
+    if (noticeClosed) return null
+    if (!writable) return { tone: 'warn', text: t('config.migrate.readonly') }
+    if (migration === null || migration.state === 'none') return null
+    if (migration.state === 'ok') {
+      const list = migration.migrated.map(key => keyLabel(t, key)).join(' · ')
+      return { tone: 'info', text: t('config.migrate.ok', { list }) }
+    }
+    if (migration.state === 'partial') return { tone: 'warn', text: t('config.migrate.partial') }
+    if (migration.state === 'reset') return { tone: 'warn', text: t('config.migrate.reset') }
+    return { tone: 'warn', text: t('config.migrate.readonly') }
+  })()
+
+  const stateLine = failed !== null ? t('config.failed') : saving !== null ? t('config.saving') : resetNote ?? t('config.note')
 
   return (
     <section className="hv-cfg" aria-labelledby="hv-cfg-title">
       <header className="hv-cfg-head">
-        <span className="hv-cfg-mark" aria-hidden="true"><HiveNavGlyph icon={icon} size={32} /></span>
+        <span className="hv-cfg-mark" aria-hidden="true"><HiveNavGlyph icon={settings.sidebarIcon} size={32} /></span>
         <div className="hv-cfg-heading">
           <h3 id="hv-cfg-title">{t('config.title')}</h3>
           <p>{t('config.lead')}</p>
         </div>
+        <em className={`hv-cfg-source${writable ? ' is-synced' : ''}`}>
+          {t(writable ? 'config.source.synced' : 'config.source.local')}
+        </em>
       </header>
+
+      {notice === null ? null : (
+        <p className={`hv-cfg-notice is-${notice.tone}`} role={notice.tone === 'warn' ? 'alert' : 'status'}>
+          <span>{notice.text}</span>
+          <button type="button" onClick={() => setNoticeClosed(true)}>{t('config.dismiss')}</button>
+        </p>
+      )}
+
       <div className="hv-cfg-row">
         <div className="hv-cfg-copy">
           <span className="hv-cfg-label">
@@ -70,15 +142,16 @@ export function ConfigCard({ t, scope }: { t: Translate; scope: ConfigScope }) {
         <button
           type="button"
           role="switch"
-          aria-checked={enabled}
+          aria-checked={settings.sidebarPanel}
           aria-label={t('config.sidebarPanel')}
-          className={`hv-cfg-switch${enabled ? ' is-on' : ''}`}
-          disabled={!canSave || saving === 'sidebarPanel'}
-          onClick={toggle}
+          className={`hv-cfg-switch${settings.sidebarPanel ? ' is-on' : ''}`}
+          disabled={saving === 'sidebarPanel'}
+          onClick={() => { void persist('sidebarPanel', !settings.sidebarPanel) }}
         >
           <i />
         </button>
       </div>
+
       <div className="hv-cfg-iconblock">
         <div className="hv-cfg-iconcopy">
           <strong>{t('config.iconStyle')}</strong>
@@ -86,7 +159,7 @@ export function ConfigCard({ t, scope }: { t: Translate; scope: ConfigScope }) {
         </div>
         <div className="hv-cfg-iconoptions" role="radiogroup" aria-label={t('config.iconStyle')}>
           {HIVE_SIDEBAR_ICONS.map(option => {
-            const selected = option === icon
+            const selected = option === settings.sidebarIcon
             return (
               <button
                 key={option}
@@ -94,8 +167,8 @@ export function ConfigCard({ t, scope }: { t: Translate; scope: ConfigScope }) {
                 role="radio"
                 aria-checked={selected}
                 className={`hv-cfg-iconoption${selected ? ' is-active' : ''}`}
-                disabled={!canSave}
-                onClick={() => chooseIcon(option)}
+                disabled={saving === 'sidebarIcon'}
+                onClick={() => { if (!selected) void persist('sidebarIcon', option as HiveSidebarIcon) }}
               >
                 <span className="hv-cfg-iconpreview"><HiveNavGlyph icon={option} size={28} /></span>
                 <span className="hv-cfg-iconname">{t(`config.icon.${option}`)}</span>
@@ -105,9 +178,135 @@ export function ConfigCard({ t, scope }: { t: Translate; scope: ConfigScope }) {
           })}
         </div>
       </div>
-      <p className={`hv-cfg-note${failed ? ' is-error' : ''}`} role={failed ? 'alert' : 'status'}>
-        {failed ? t('config.failed') : saving !== null ? t('config.saving') : t('config.note')}
-      </p>
+
+      <section className="hv-cfg-section" aria-labelledby="hv-cfg-theme">
+        <h4 id="hv-cfg-theme" className="hv-cfg-subtitle">{t('settings.theme')}</h4>
+        <div className="hv-cfg-theme">
+          <span className="hv-cfg-thememark" aria-hidden="true"><GardenMark size={28} /></span>
+          <span className="hv-cfg-themecopy">
+            <span className="hv-cfg-label">
+              <strong>{t(theme?.nameKey ?? 'theme.name')}</strong>
+              <em className="hv-cfg-badge">{t('settings.theme.current')}</em>
+            </span>
+            <span>{t(theme?.taglineKey ?? 'theme.sunlit.tagline')}</span>
+          </span>
+          <a className="hv-cfg-themelink" href={THEME_GUIDE_URL} target="_blank" rel="noopener noreferrer">
+            {t('settings.theme.add')}
+            <span className="hv-settings-sr">{t('settings.theme.external')}</span>
+          </a>
+        </div>
+        <p className="hv-cfg-links">
+          <a href={THEME_PROPOSAL_URL} target="_blank" rel="noopener noreferrer">{t('settings.theme.propose')}<span className="hv-settings-sr">{t('settings.theme.external')}</span></a>
+          <span aria-hidden="true">·</span>
+          <a href={THEME_BUG_URL} target="_blank" rel="noopener noreferrer">{t('settings.theme.report')}<span className="hv-settings-sr">{t('settings.theme.external')}</span></a>
+          <span aria-hidden="true">·</span>
+          <a href={THEME_ISSUES_URL} target="_blank" rel="noopener noreferrer">{t('settings.theme.issues')}<span className="hv-settings-sr">{t('settings.theme.external')}</span></a>
+        </p>
+      </section>
+
+      <div className="hv-cfg-row">
+        <div className="hv-cfg-copy">
+          <span className="hv-cfg-label"><strong>{t('settings.sound')}</strong></span>
+          <span>{t('settings.sound.hint')}</span>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={settings.sound}
+          aria-label={t('settings.sound')}
+          className={`hv-cfg-switch${settings.sound ? ' is-on' : ''}`}
+          disabled={saving === 'sound'}
+          onClick={() => { void persist('sound', !settings.sound) }}
+        >
+          <i />
+        </button>
+      </div>
+
+      <div className="hv-cfg-row is-slider">
+        <label className="hv-cfg-copy" htmlFor="hv-cfg-volume">
+          <span className="hv-cfg-label"><strong>{t('settings.volume')}</strong><em className="hv-cfg-value">{Math.round(settings.volume * 100)}%</em></span>
+        </label>
+        <input
+          id="hv-cfg-volume"
+          type="range"
+          min={0}
+          max={1}
+          step={0.05}
+          value={settings.volume}
+          disabled={!settings.sound || saving === 'volume'}
+          aria-label={t('settings.volume')}
+          onChange={event => { void persist('volume', Number(event.target.value)) }}
+        />
+      </div>
+
+      <div className="hv-cfg-row">
+        <div className="hv-cfg-copy">
+          <span className="hv-cfg-label"><strong>{t('settings.replaySpeed')}</strong></span>
+          <span>{t('settings.replaySpeed.hint')}</span>
+        </div>
+        <select
+          className="hv-cfg-select"
+          value={normalizeReplaySpeed(settings.replaySpeed)}
+          aria-label={t('settings.replaySpeed')}
+          disabled={saving === 'replaySpeed'}
+          onChange={event => { void persist('replaySpeed', Number(event.target.value)) }}
+        >
+          {REPLAY_SPEEDS.map(value => <option key={value} value={value}>{value}×</option>)}
+        </select>
+      </div>
+
+      <p className="hv-cfg-pointer">{t('config.helpPointer')}</p>
+
+      <RepositoryRow t={t} />
+      <StarInvite t={t} surface="settings" />
+
+      <details className="hv-cfg-section hv-diag" onToggle={event => {
+        if (event.currentTarget.open) logCapabilities(undefined, true)
+      }}>
+        <summary className="hv-cfg-subtitle hv-diag-summary">{t('settings.diagnostics')}</summary>
+        <p className="hv-cfg-hint">{t('settings.diagnostics.lead')}</p>
+        <dl className="hv-diag-list">
+          <div className="hv-diag-row">
+            <dt>{t('settings.diagnostics.version')}</dt>
+            <dd>{HIVE_VERSION}</dd>
+          </div>
+          <div className="hv-diag-row">
+            <dt>{t('settings.diagnostics.bundle')}</dt>
+            <dd>{bundle === undefined ? '—' : `${(bundle.bytes / 1024).toFixed(1)} KB`}</dd>
+          </div>
+          <div className="hv-diag-row">
+            <dt>{t('config.diagnostics.source')}</dt>
+            <dd className={writable ? 'is-on' : 'is-off'}>{t(writable ? 'config.source.synced' : 'config.source.local')}</dd>
+          </div>
+          <div className="hv-diag-row">
+            <dt>{t('config.diagnostics.migration')}</dt>
+            <dd>{migration === null ? '—' : t(`config.migrate.state.${migration.state}`)}</dd>
+          </div>
+          {capabilities.map(capability => (
+            <div key={capability.id} className="hv-diag-row">
+              <dt>{t(`capability.${capability.id}`)}</dt>
+              <dd className={capability.enabled ? 'is-on' : 'is-off'}>{t(capability.enabled ? 'settings.diagnostics.on' : 'settings.diagnostics.off')}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+
+      <footer className="hv-cfg-foot">
+        {confirmReset ? (
+          <div className="hv-cfg-confirm" role="group" aria-label={t('config.reset')}>
+            <p>{t('config.reset.confirm')}</p>
+            <div className="hv-cfg-confirmactions">
+              <button ref={cancelReset} type="button" className="hv-cfg-btn" onClick={() => setConfirmReset(false)}>{t('config.reset.cancel')}</button>
+              <button type="button" className="hv-cfg-btn is-primary" onClick={() => { void reset() }}>{t('config.reset.apply')}</button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="hv-cfg-btn" onClick={() => setConfirmReset(true)}>{t('config.reset')}</button>
+        )}
+        <p className={`hv-cfg-note${failed !== null ? ' is-error' : ''}`} role={failed !== null ? 'alert' : 'status'}>{stateLine}</p>
+      </footer>
+
+      <VersionSection t={t} />
     </section>
   )
 }
