@@ -12,6 +12,8 @@ import { GardenMark } from './GardenView'
 import { StarPrompt } from './StarPrompt'
 import { VersionSection } from './VersionSection'
 import type { ClientCtxLike } from './HiveView'
+import { bundleSizeOf, inspectCapabilities, logCapabilities } from '../capabilities'
+import { HIVE_VERSION } from '../version'
 
 function useSoundPrefs() {
   return useSyncExternalStore(soundHub.subscribe, soundHub.getSnapshot, soundHub.getSnapshot)
@@ -38,6 +40,10 @@ export function SettingsOverlay({ t, onClose, returnFocus, client }: SettingsOve
   const starWasOpen = useRef(false)
   const [starOpen, setStarOpen] = useState(false)
   const theme = currentTheme()
+  // Diagnostics read the live host seams on every open; a missing service is
+  // reported instead of looking like a silent failure.
+  const capabilities = inspectCapabilities(client)
+  const bundle = bundleSizeOf()
 
   useEffect(() => {
     closeRef.current?.focus()
@@ -242,6 +248,29 @@ export function SettingsOverlay({ t, onClose, returnFocus, client }: SettingsOve
             </a>
           </div>
         </section>
+
+        <details className="hv-settings-section hv-diag" onToggle={event => {
+          if (event.currentTarget.open) logCapabilities(client, true)
+        }}>
+          <summary className="hv-settings-subtitle hv-diag-summary">{t('settings.diagnostics')}</summary>
+          <p className="hv-theme-lead">{t('settings.diagnostics.lead')}</p>
+          <dl className="hv-diag-list">
+            <div className="hv-diag-row">
+              <dt>{t('settings.diagnostics.version')}</dt>
+              <dd>{HIVE_VERSION}</dd>
+            </div>
+            <div className="hv-diag-row">
+              <dt>{t('settings.diagnostics.bundle')}</dt>
+              <dd>{bundle === undefined ? '—' : `${(bundle.bytes / 1024).toFixed(1)} KB`}</dd>
+            </div>
+            {capabilities.map(capability => (
+              <div key={capability.id} className="hv-diag-row">
+                <dt>{t(`capability.${capability.id}`)}</dt>
+                <dd className={capability.enabled ? 'is-on' : 'is-off'}>{t(capability.enabled ? 'settings.diagnostics.on' : 'settings.diagnostics.off')}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
 
         <footer className="hv-settings-foot">
           <button type="button" className="hv-btn" onClick={reset}>{t('settings.reset')}</button>

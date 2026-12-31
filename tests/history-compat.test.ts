@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { buildFamily, type SwarmSnapshot } from '../src/client/model'
 import { readFlights } from '../src/client/replay'
-import { bindSessionRemote, resetSessionRemote, sessionRemoteOf } from '../src/client/sessionRemote'
+import { bindSessionRemote, sessionRemoteOf } from '../src/client/sessionRemote'
 
 const t = (key: string) => key
 const signal = new AbortController().signal
@@ -16,8 +16,6 @@ const live: SwarmSnapshot = {
 function row(seq: number, type: string, data = {}) {
   return { event: { seq, time: seq * 1000 + 1, type, data } }
 }
-
-afterEach(() => { resetSessionRemote() })
 
 describe('0.2.x history compatibility', () => {
   it('opens an 0.2.0-style follow snapshot and pages older history with a fixed cut', async () => {
@@ -97,6 +95,9 @@ describe('optional remote.session seam', () => {
   function captureInjections() {
     const calls: InjectCall[] = []
     const ctx = {
+      // The plugin context owns the captured namespace, so it doubles as the
+      // client key and as the injector that receives the deferred seam.
+      get: (_name: string): unknown => undefined,
       inject: vi.fn((deps: string[], callback: (scope: any) => void | (() => void)) => {
         calls.push({ deps, callback })
       }),
@@ -116,12 +117,10 @@ describe('optional remote.session seam', () => {
     // A host that normalizes the legacy key runs the second callback too; it
     // must not rebind an already captured namespace.
     calls[1]!.callback({ remote: { session: { events: vi.fn() } } })
-    expect(sessionRemoteOf()?.events).toBeTypeOf('function')
-    const client = { get: () => ({ session: { page: vi.fn() } }) }
-    expect(sessionRemoteOf(client)?.events).toBeTypeOf('function')
+    expect(sessionRemoteOf(ctx)?.events).toBeTypeOf('function')
+    expect(sessionRemoteOf(ctx)?.page).toBeUndefined()
     if (typeof dispose === 'function') dispose()
-    expect(sessionRemoteOf(client)?.events).toBeUndefined()
-    expect(sessionRemoteOf(client)?.page).toBeTypeOf('function')
+    expect(sessionRemoteOf(ctx)).toBeUndefined()
   })
 
   it('captures the legacy remote.session key on hosts that never provide the colon key', () => {
@@ -129,14 +128,27 @@ describe('optional remote.session seam', () => {
     const legacy = { page: vi.fn() }
     bindSessionRemote(ctx)
     const dispose = calls[1]!.callback({ remote: { session: legacy } })
-    expect(sessionRemoteOf()?.page).toBeTypeOf('function')
+    expect(sessionRemoteOf(ctx)?.page).toBeTypeOf('function')
     if (typeof dispose === 'function') dispose()
-    expect(sessionRemoteOf()).toBeUndefined()
+    expect(sessionRemoteOf(ctx)).toBeUndefined()
+  })
+
+  it('keeps one captured namespace per client instead of a shared singleton', () => {
+    const first = captureInjections()
+    const second = captureInjections()
+    bindSessionRemote(first.ctx)
+    bindSessionRemote(second.ctx)
+    first.calls[0]!.callback({ remote: { session: { events: vi.fn() } } })
+    second.calls[0]!.callback({ remote: { session: { page: vi.fn() } } })
+    expect(sessionRemoteOf(first.ctx)?.events).toBeTypeOf('function')
+    expect(sessionRemoteOf(first.ctx)?.page).toBeUndefined()
+    expect(sessionRemoteOf(second.ctx)?.page).toBeTypeOf('function')
+    expect(sessionRemoteOf(second.ctx)?.events).toBeUndefined()
   })
 
   it('leaves the root fallback usable when optional injection throws', () => {
     const client = { get: () => ({ session: { events: vi.fn() } }) }
-    bindSessionRemote({ inject: () => { throw new Error('no seam') } })
+    bindSessionRemote({ ...client, inject: () => { throw new Error('no seam') } })
     expect(sessionRemoteOf(client)?.events).toBeTypeOf('function')
   })
 })
