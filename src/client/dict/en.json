@@ -161,6 +161,7 @@
   "report.honeyRate": "{value} per hour on average",
   "report.mvp.share": "{pct}% of this turn’s honey",
   "report.more": "More numbers",
+  "report.secondaryEmpty": "No secondary numbers yet",
   "report.empty.title": "No honey yet",
   "report.empty.body": "This session has no tasks, tool calls or tokens to count yet. Come back once the swarm sets off.",
   "report.empty.cta": "Back to the garden",
