@@ -35,6 +35,13 @@ describe('0.7.1 visual fixes', () => {
     expect(css).toContain('@container hv (max-width: 341px)')
   })
 
+  it('leaves a safe gutter around the garden page', () => {
+    const root = ruleOf('.hv-root.hv-full:not(.hv-sidebar):not(.hv-immersed)')
+    expect(root).toContain('box-sizing: border-box')
+    expect(root).toContain('padding: var(--hv-space-page) var(--btn-pad-m)')
+    expect(root).toContain('--hv-space-page: var(--btn-pad-s)')
+  })
+
   it('keeps the harvest bars and fold-out honest', () => {
     expect(ruleOf('.hv-report-l1-bar')).toContain('margin: 8px -16px 0 0')
     expect(ruleOf('.hv-report-l1-bar')).toContain('width: auto')
