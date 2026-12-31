@@ -9,6 +9,7 @@ import {
   isScoringKind,
   maxSeqOf,
   taskSignature,
+  toolNoteKeyOf,
   verbKeyOf,
   type Broadcast,
   type FamilyView,
@@ -353,11 +354,13 @@ export class SwarmStore {
         const key = verbKeyOf(tool)
         const verb = this.t(key)
         const target = event.target === undefined ? undefined : truncate(event.target, 48)
+        const note = toolNoteKeyOf(tool)
+        const line = target === undefined
+          ? this.t('ticker.toolBare', { agent: agent.displayName, verb })
+          : this.t('ticker.tool', { agent: agent.displayName, verb, target })
         this.pushBroadcast(
           now,
-          target === undefined
-            ? this.t('ticker.toolBare', { agent: agent.displayName, verb })
-            : this.t('ticker.tool', { agent: agent.displayName, verb, target }),
+          note === undefined ? line : `${line} · ${this.t(note)}`,
           'tool',
           agent.id,
         )

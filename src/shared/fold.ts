@@ -13,7 +13,7 @@ import {
   type HiveState,
   type HiveTaskStatus,
 } from './hive'
-import { asRecord, basenameOf, clip, numOf, textOf } from './value'
+import { asRecord, basenameOf, clip, isSafeKey, numOf, textOf } from './value'
 
 const TARGET_MAX = 56
 const TASK_SUBJECT_MAX = 56
@@ -167,6 +167,15 @@ function toolNameOf(value: unknown): string {
 }
 
 /**
+ * Call ids key the in-flight map, so an id that could reach the prototype chain
+ * falls back to the sequence number instead of being used as an object key.
+ */
+function callIdOf(value: unknown, seq: number): string {
+  const raw = textOf(value)
+  return raw !== undefined && isSafeKey(raw) ? raw : `seq-${seq}`
+}
+
+/**
  * Pure projection fold. Returns the same state reference for every ignored or
  * inherited event so the projection registry performs zero downstream work.
  */
@@ -270,7 +279,7 @@ export function applyHiveEvent(state: HiveState, rawEvent: unknown): HiveState {
     }
     case 'tool/call': {
       const tool = toolNameOf(data.name)
-      const callId = textOf(data.callId) ?? `seq-${seq}`
+      const callId = callIdOf(data.callId, seq)
       let target = toolTargetOf(tool, data.arguments)
       const args = parsedArgs(data.arguments)
       const message = args === null || !MESSAGE_TOOL.test(tool) ? undefined : messagePreviewOf(args)
@@ -309,7 +318,7 @@ export function applyHiveEvent(state: HiveState, rawEvent: unknown): HiveState {
     }
     case 'tool/result': {
       const message = asRecord(data.message) ?? {}
-      const callId = textOf(message.toolCallId) ?? textOf(data.callId) ?? `seq-${seq}`
+      const callId = callIdOf(textOf(message.toolCallId) ?? data.callId, seq)
       const open = state.inFlight[callId]
       const error = data.error !== undefined || message.isError === true
       const errorInfo = asRecord(data.error)

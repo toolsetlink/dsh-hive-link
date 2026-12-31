@@ -14,8 +14,7 @@ describe('hive projection fold', () => {
     expect(applyHiveEvent(state, null)).toBe(state)
   })
 
-  it('pairs tool calls with results, including errors and duration', () => {
-    let state = initialHiveState(0)
+  it('pairs tool calls with results, including errors and duration', () => {    let state = initialHiveState(0)
     state = applyHiveEvent(state, ev(1, 'tool/call', { callId: 'c1', name: 'read', arguments: '{"file_path":"/a/b/config.ts"}' }, 2000))
     expect(state.counts.toolCalls).toBe(1)
     expect(Object.values(state.inFlight)).toEqual([{ callId: 'c1', time: 2000, tool: 'read', target: 'config.ts' }])
@@ -23,6 +22,18 @@ describe('hive projection fold', () => {
     expect(state.inFlight).toEqual({})
     expect(state.counts.toolErrors).toBe(1)
     expect(state.recent.at(-1)).toMatchObject({ kind: 'tool-end', tool: 'read', target: 'config.ts', ok: false, ms: 750, error: 'tool_error' })
+  })
+
+  it('never uses a prototype key as the in-flight call id', () => {
+    let state = initialHiveState(0)
+    state = applyHiveEvent(state, ev(1, 'tool/call', { callId: '__proto__', name: 'bash', arguments: '{"command":"ls"}' }))
+    // The crafted id is replaced by the sequence number instead of becoming a key.
+    expect(Object.keys(state.inFlight)).toEqual(['seq-1'])
+    expect(state.recent.at(-1)).toMatchObject({ kind: 'tool-start', tool: 'bash', callId: 'seq-1' })
+    expect(({} as Record<string, unknown>).tool).toBeUndefined()
+    state = applyHiveEvent(state, ev(2, 'tool/result', { message: { toolCallId: '__proto__', isError: false } }))
+    expect(Object.keys(state.inFlight)).toEqual(['seq-1'])
+    expect(({} as Record<string, unknown>).tool).toBeUndefined()
   })
 
   it('counts write tools, assistant usage and team/catalog events', () => {

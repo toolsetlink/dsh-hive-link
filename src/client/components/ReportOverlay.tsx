@@ -216,7 +216,7 @@ export function ReportOverlay({ snapshot, t, onClose, returnFocus, rich }: Repor
             <button type="button" className="hv-btn is-primary" onClick={save}>
               {t('report.save')}
             </button>
-            <button type="button" className="hv-btn" onClick={onClose}>{t('report.close')}</button>
+            <button type="button" className="hv-btn is-ghost" onClick={onClose}>{t('report.close')}</button>
           </div>
         </footer>
       </section>

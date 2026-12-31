@@ -32,7 +32,10 @@ export function verbKeyOf(tool: string): string {
   const t = tool.toLowerCase()
   if (/^(read|read_image|read_file|view|cat)\b/.test(t) || t === 'read' || t === 'read_image') return 'verb.read'
   if (/^(grep|glob|search|find|ls|list|web_search)/.test(t)) return 'verb.scout'
-  if (/^(bash|shell|terminal|run_code|exec|command|subprocess)/.test(t)) return 'verb.run'
+  // `run_code` runs a program whose inner tool calls the projection does not
+  // expand, so it reads as code execution rather than another shell command.
+  if (/^run_code\b/.test(t)) return 'verb.code'
+  if (/^(bash|shell|terminal|exec|command|subprocess)/.test(t)) return 'verb.run'
   if (/(write|edit|apply_patch|patch|str_replace|create)/.test(t)) return 'verb.build'
   if (/^(web|fetch|http|curl|web_fetch)/.test(t)) return 'verb.voyage'
   if (/^(cua|computer_use)/.test(t)) return 'verb.cua'
@@ -42,6 +45,15 @@ export function verbKeyOf(tool: string): string {
   if (/^(present|document_)/.test(t)) return 'verb.present'
   if (/(subagent|spawn|team|agent|message|workflow|send_message)/.test(t)) return 'verb.rally'
   return 'verb.tool'
+}
+
+/**
+ * Display-only note for tools whose payload stays opaque on the wire. The
+ * projection keeps the original shape; the interface just says that the nested
+ * calls are not expanded instead of looking incomplete.
+ */
+export function toolNoteKeyOf(tool: string): string | undefined {
+  return /^run_code\b/i.test(tool) ? 'tool.note.runCode' : undefined
 }
 
 export function isScoringKind(kind: HiveEvent['kind']): boolean {

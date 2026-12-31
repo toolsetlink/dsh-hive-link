@@ -1,5 +1,5 @@
 import { filePathOf, isReadTool, isWriteTool } from '../fold'
-import { asRecord, clip, numOf, pad2, textOf } from '../value'
+import { asRecord, clip, isSafeKey, numOf, pad2, textOf } from '../value'
 import type { HiveOverviewDay, HiveOverviewFileCount, HiveOverviewSession, HiveOverviewSessionHeader, HiveOverviewToolCount } from './types'
 
 function intOf(value: unknown): number {
@@ -29,7 +29,10 @@ function dayOf(days: Record<string, HiveOverviewDay>, time: number): HiveOvervie
 }
 
 function toolCountOf(day: HiveOverviewDay, tool: string): HiveOverviewToolCount {
-  const existing = day.tools[tool]
+  // A crafted tool name must not become a prototype key; its calls are still
+  // counted in the totals, just not bucketed by name.
+  if (!isSafeKey(tool)) return { calls: 0, errors: 0 }
+  const existing = Object.hasOwn(day.tools, tool) ? day.tools[tool] : undefined
   if (existing !== undefined) return existing
   const created: HiveOverviewToolCount = { calls: 0, errors: 0 }
   day.tools[tool] = created
@@ -37,7 +40,8 @@ function toolCountOf(day: HiveOverviewDay, tool: string): HiveOverviewToolCount 
 }
 
 function fileCountOf(day: HiveOverviewDay, path: string): HiveOverviewFileCount {
-  const existing = day.files[path]
+  if (!isSafeKey(path)) return { reads: 0, writes: 0 }
+  const existing = Object.hasOwn(day.files, path) ? day.files[path] : undefined
   if (existing !== undefined) return existing
   const created: HiveOverviewFileCount = { reads: 0, writes: 0 }
   day.files[path] = created

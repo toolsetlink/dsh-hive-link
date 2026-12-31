@@ -7,10 +7,12 @@ import {
   isStalled,
   jarStateOf,
   levelOf,
+  toolNoteKeyOf,
   verbKeyOf,
   type Translate,
 } from '../src/client/model'
 import { SwarmStore, type StoreSignal } from '../src/client/store'
+import { eventLineOf } from '../src/client/components/hive/status'
 import type { HiveEvent } from '../src/shared/hive'
 
 const t: Translate = (key, params) => (DICT_ZH[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => String(params?.[name] ?? ''))
@@ -130,6 +132,13 @@ describe('client family model', () => {
     expect(verbKeyOf('read')).toBe('verb.read')
     expect(verbKeyOf('grep')).toBe('verb.scout')
     expect(verbKeyOf('bash')).toBe('verb.run')
+    // run_code runs a program whose nested tool calls the wire does not expand.
+    expect(verbKeyOf('run_code')).toBe('verb.code')
+    expect(toolNoteKeyOf('run_code')).toBe('tool.note.runCode')
+    expect(toolNoteKeyOf('bash')).toBeUndefined()
+    const runCodeLine = eventLineOf({ seq: 1, time: 0, kind: 'tool-start', tool: 'run_code', callId: 'c1' }, t)
+    expect(runCodeLine).toContain(DICT_ZH['verb.code'])
+    expect(runCodeLine).toContain(DICT_ZH['tool.note.runCode'])
     expect(verbKeyOf('apply_patch')).toBe('verb.build')
     expect(verbKeyOf('web_search')).toBe('verb.scout')
     expect(levelOf(1).level).toBe(1)

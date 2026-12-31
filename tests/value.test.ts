@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asRecord, basenameOf, clampNum, clip, numOf, numOfOr, pad2, textOf } from '../src/shared/value'
+import { asRecord, basenameOf, clampNum, clip, isSafeKey, numOf, numOfOr, ownOf, pad2, textOf } from '../src/shared/value'
 
 describe('shared value guards', () => {
   it('reads records and rejects arrays, null and primitives', () => {
@@ -7,6 +7,19 @@ describe('shared value guards', () => {
     expect(asRecord([1])).toBeNull()
     expect(asRecord(null)).toBeNull()
     expect(asRecord('x')).toBeNull()
+  })
+
+  it('keeps external names from reaching the prototype chain', () => {
+    expect(isSafeKey('bash')).toBe(true)
+    expect(isSafeKey('__proto__')).toBe(false)
+    expect(isSafeKey('constructor')).toBe(false)
+    expect(isSafeKey('prototype')).toBe(false)
+    const record = { ok: 1 }
+    expect(ownOf(record, 'ok')).toBe(1)
+    // Inherited members are not data, so they never read as present.
+    expect(ownOf(record, 'toString')).toBeUndefined()
+    expect(ownOf(record, '__proto__')).toBeUndefined()
+    expect(ownOf(null, 'ok')).toBeUndefined()
   })
 
   it('keeps the two number meanings apart', () => {

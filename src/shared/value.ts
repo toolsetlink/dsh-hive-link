@@ -15,6 +15,24 @@ export function textOf(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value : undefined
 }
 
+/**
+ * Keys that can reach the prototype chain. Session events carry external names
+ * (tool names, file paths, call ids), so they are never used as object keys
+ * without this guard: `target['__proto__'] = value` rewrites the prototype and
+ * `constructor`/`prototype` open a second route to it.
+ */
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+
+export function isSafeKey(key: string): boolean {
+  return !UNSAFE_KEYS.has(key)
+}
+
+/** Own-property read that never walks into the prototype chain. */
+export function ownOf(value: unknown, key: string): unknown {
+  const rec = asRecord(value)
+  return rec !== null && isSafeKey(key) && Object.hasOwn(rec, key) ? rec[key] : undefined
+}
+
 /** Non-negative finite number, or undefined when the value cannot be trusted. */
 export function numOf(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
