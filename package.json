@@ -108,6 +108,9 @@
     "build": "node scripts/build.mjs",
     "check:compat": "node scripts/check-compatibility.mjs",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:bench": "vitest run tests/bench",
+    "lint": "biome lint .",
     "typecheck": "tsc --noEmit",
     "package": "pnpm check:compat && pnpm typecheck && pnpm test && pnpm build && node scripts/package.mjs"
   },
@@ -139,11 +142,13 @@
   },
   "license": "Apache-2.0",
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
     "@deepseek-ai/schemastery": "^3.18.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "0.180.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
     "three": "0.180.0",
     "typescript": "^7.0.2",

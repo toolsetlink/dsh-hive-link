@@ -37,7 +37,8 @@ dsh web
 
 ### 兼容和离线安装
 
-支持 DeepSeek Harness `0.2.0-rc.2` 及之后的版本（声明范围 `>=0.2.0-rc.2`，不设上限；DSH 后续更新时无需跟随发版即可继续加载）。已在隔离环境完成 `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.2-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.4` 与 `0.4.0-rc.1` 的安装和 Web 装载验证（host 路由注册、客户端资源下发）。`remote:session`（属性访问仍为 `remote.session`）是可选注入，并保留旧键回退；0.2.0 / 0.2.1 的历史读取使用 `follow` 快照 + `page`（仅运行中的会话会打开 follow，避免唤醒空闲 Agent），0.2.2+ 使用 `events`；缺少可选投影时对应面板留空，不会阻止蜂园打开。3D 画面需要 WebGL 2，无法使用时会显示可点选的成员列表。
+<!-- compat:zh -->
+支持 DeepSeek Harness `0.2.0-rc.2` 及之后的版本（声明范围 `>=0.2.0-rc.2`，不设上限；DSH 后续更新时无需跟随发版即可继续加载）。已在隔离环境完成 `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.2-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.4` 与 `0.4.0-rc.1` 的安装和 Web 装载验证（host 路由注册、客户端资源下发）。`remote:session`（属性访问仍为 `remote.session`）是可选注入，并保留旧键回退；0.2.0 / 0.2.1 的历史读取使用 `follow` 快照 + `page`（仅运行中的会话会打开 follow，避免唤醒空闲 Agent），0.2.2+ 使用 `events`；缺少可选投影时对应面板留空，不会阻止蜂园打开。3D 画面需要 WebGL 2，无法使用时会显示可点选的成员列表。0.4.0-rc.1 之后的版本尚未逐一实机验证：矩阵按 DSH 的兼容承诺声明，若装载失败请提 issue。
 
 如果 npm 暂时无法连接，下载 [GitHub Releases](https://github.com/toolsetlink/dsh-hive-link/releases/latest) 中的预构建 `.tgz`，在同一个输入框中填写文件的绝对路径。也可解压发行页的 `dsh-hive-link-版本号.zip`，填入解压后的 `dsh-hive-link` 目录绝对路径并保留该目录。GitHub 自动生成的 Source code 压缩包需要自行构建。
 
@@ -136,7 +137,8 @@ Open the top-right gear → **Settings** → **Theme** to see the current theme 
 
 The bottom of Settings also shows the repository address `https://github.com/toolsetlink/dsh-hive-link`. The first time you open Settings, a centered Star dialog invites you to star Hive Link on GitHub — at most twice per browser, 14 days apart. **Maybe later**, close, the backdrop or Esc restarts the 14-day cooldown; **Star on GitHub** or **Don't ask again** stops future prompts.
 
-Compatibility: DSH `0.2.0-rc.2` and every later version (declared range `>=0.2.0-rc.2`, with no upper bound, so DSH updates no longer require a matching Hive Link release). Isolated installs and web-load smoke tests passed for `0.2.0-rc.2`, `0.2.1-rc.2`, `0.2.2-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.4` and `0.4.0-rc.1` (host route registration and client asset delivery). `remote:session` (still read as `remote.session`) is an optional seam with a legacy-key fallback. History uses a `follow` snapshot + `page` on 0.2.0 / 0.2.1 (follow only for a running session, so an idle Agent is not woken) and `events` from 0.2.2; missing optional projections degrade to empty panels.
+<!-- compat:en -->
+Compatibility: DSH `0.2.0-rc.2` and every later version (declared range `>=0.2.0-rc.2`, with no upper bound, so DSH updates no longer require a matching Hive Link release). Isolated installs and web-load smoke tests passed for `0.2.0-rc.2`, `0.2.1-rc.2`, `0.2.2-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.4` and `0.4.0-rc.1` (host route registration and client asset delivery). `remote:session` (still read as `remote.session`) is an optional seam with a legacy-key fallback. History uses a `follow` snapshot + `page` on 0.2.0 / 0.2.1 (follow only for a running session, so an idle Agent is not woken) and `events` from 0.2.2; missing optional projections degrade to empty panels. Releases after 0.4.0-rc.1 have not been verified one by one: the matrix states DSH's compatibility promise, so please open an issue if a load fails.
 
 ### Colony overview
 

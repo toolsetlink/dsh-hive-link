@@ -31,14 +31,26 @@ if (new Set(versions).size !== versions.length) fail('package.json lists a dupli
 const sorted = [...versions].sort()
 const expected = new Set(sorted)
 
-function documentedVersions(marker) {
-  const line = readme.split('\n').find(candidate => candidate.includes(marker))
-  if (line === undefined) fail(`README.md has no paragraph containing ${JSON.stringify(marker)}`)
-  return new Set([...line.matchAll(/`(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)`/g)].map(match => match[1]))
+/**
+ * Locate a README paragraph by an HTML anchor comment instead of natural
+ * language, so reworded copy cannot silently disable the check.
+ */
+function documentedVersions(anchor) {
+  const lines = readme.split('\n')
+  const at = lines.findIndex(line => line.includes(anchor))
+  if (at < 0) fail(`README.md has no ${JSON.stringify(anchor)} anchor`)
+  const start = lines.findIndex((line, index) => index > at && line.trim() !== '')
+  if (start < 0) fail(`README.md anchor ${JSON.stringify(anchor)} is not followed by a paragraph`)
+  const paragraph = []
+  for (const line of lines.slice(start)) {
+    if (line.trim() === '') break
+    paragraph.push(line)
+  }
+  return new Set([...paragraph.join(' ').matchAll(/`(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)`/g)].map(match => match[1]))
 }
 
-for (const [label, marker] of [['Chinese', '已在隔离环境完成'], ['English', 'smoke tests passed for']]) {
-  const documented = documentedVersions(marker)
+for (const [label, anchor] of [['Chinese', '<!-- compat:zh -->'], ['English', '<!-- compat:en -->']]) {
+  const documented = documentedVersions(anchor)
   const missing = sorted.filter(version => !documented.has(version))
   const extra = [...documented].filter(version => !expected.has(version))
   if (missing.length > 0 || extra.length > 0) {

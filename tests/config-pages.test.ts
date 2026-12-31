@@ -49,8 +49,9 @@ describe('Hive native configuration pages', () => {
     expect(section?.options.id).toBe('dsh-hive-link')
     expect(bundle?.options.key).toBe('dsh-hive-link')
     expect(bundle?.component).toBe(section?.component)
-    expect((bundle?.options.inject as () => { scope: unknown; t: (key: string) => string })().scope).toBe(scope)
-    expect((bundle?.options.inject as () => { t: (key: string) => string })().t('config.title')).toBe('config.title')
+    const inject = bundle?.options.inject as (() => { scope: unknown; t: (key: string) => string }) | undefined
+    expect(inject?.().scope).toBe(scope)
+    expect(inject?.().t('config.title')).toBe('config.title')
     for (const cleanup of cleanups.splice(0)) cleanup()
   })
 })

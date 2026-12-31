@@ -33,9 +33,9 @@ describe('SettingsOverlay theme gallery', () => {
   })
 
   it('renders the guide, proposal, bug and issue links as safe external links', () => {
-    const escape = (url: string) => url.replaceAll('&', '&amp;')
+    const escaped = (url: string) => url.replaceAll('&', '&amp;')
     for (const url of [THEME_GUIDE_URL, THEME_PROPOSAL_URL, THEME_BUG_URL, THEME_ISSUES_URL]) {
-      expect(html).toContain('href="' + escape(url) + '"')
+      expect(html).toContain('href="' + escaped(url) + '"')
     }
     expect(html).toContain('href="' + HIVE_REPOSITORY_URL + '"')
     expect(html.match(/target="_blank"/g)).toHaveLength(6)
