@@ -255,6 +255,11 @@
   .hv-cell-subject { -webkit-line-clamp: 1; }
   .hv-cell-top { justify-content: flex-end; }
 }
+/* 宽格（≥76px）：三行标题 + 略宽的文字层，长任务名不再只剩开头 */
+@container hv (min-width: 520px) {
+  .hv-cell-inner { inset: 6% 7%; padding: 2% 6%; }
+  .hv-cell-subject { -webkit-line-clamp: 3; max-height: calc(var(--hv-cell-h) * 0.62); font-size: 9.5px; line-height: 1.12; }
+}
 .hv-cell::before { background: #7c8592; }
 .hv-cell::after { inset: 1.5px; background: rgba(255, 255, 255, 0.82); }
 .hv-cell.is-in_progress::before { background: #b06f00; }
@@ -360,6 +365,7 @@
   background: white; color: #1B1813; box-shadow: 0 42px 120px #3c301824;
   scrollbar-width: thin; scrollbar-color: rgba(27, 24, 19, 0.28) transparent;
   animation: hv-sheetIn 0.36s cubic-bezier(0.16, 0.8, 0.24, 1) both;
+  container-type: inline-size;
 }
 .hv-report > * { position: relative; z-index: 1; }
 .hv-report-x { position: absolute; top: 16px; right: 16px; z-index: 2; width: 28px; height: 28px; color: var(--btn-ghost-text); border-color: transparent; background: transparent; }
@@ -416,7 +422,10 @@
   transition: transform 0.15s ease;
 }
 .hv-report-more[open] summary::before { transform: rotate(90deg); }
-.hv-report-more dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 22px; max-width: 520px; margin: 8px 0 0; }
+.hv-report-more dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 22px; margin: 8px 0 0; }
+@container (min-width: 760px) {
+  .hv-report-more dl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .hv-report-more dl > div { display: flex; align-items: baseline; gap: 10px; padding: 5px 0; border-bottom: 1px solid rgba(27, 24, 19, 0.08); font-size: 11.5px; }
 .hv-report-more dt { color: #5C5140; }
 .hv-report-more dd { margin: 0 0 0 auto; font-family: var(--mono); color: #2A241B; font-variant-numeric: tabular-nums; }
@@ -1294,6 +1303,7 @@ button.hv-ov-heatcell:focus-visible { outline: 2px solid var(--btn-focus-ring); 
   --hv-space-page: var(--btn-pad-s);
   box-sizing: border-box;
   padding: var(--hv-space-page) var(--btn-pad-m);
+  scrollbar-gutter: stable both-edges;
 }
 .hv-open-hint { flex-basis: 100%; font-size: 10.5px; color: #8a7350; }
 @container (max-width: 380px) {

@@ -112,12 +112,12 @@ export function ReportOverlay({ snapshot, t, onClose, returnFocus, rich }: Repor
   const ledeText = live ? `${t('report.live')} · ${lede}` : lede
   const share = mvp !== null && outTokens > 0 ? Math.round(mvp.tokensOut / outTokens * 100) : undefined
   const taskPct = totalTasks > 0 ? Math.max(0, Math.min(100, Math.round(done / totalTasks * 100))) : 0
-  const secondary: { key: string; value: string }[] = [
-    { key: 'report.stats.agents', value: String(agents) },
-    { key: 'report.stats.tokens', value: formatCompact(totalTokens) },
-    { key: 'report.stats.bestCombo', value: String(combo) },
-  ]
-  if (snapshot.totals.compactions >= 1) secondary.push({ key: 'report.stats.compactions', value: formatInt(snapshot.totals.compactions) })
+  const secondary = ([
+    { key: 'report.stats.agents', value: agents, text: formatInt(agents) },
+    { key: 'report.stats.tokens', value: totalTokens, text: formatCompact(totalTokens) },
+    { key: 'report.stats.bestCombo', value: combo, text: formatInt(combo) },
+    { key: 'report.stats.compactions', value: snapshot.totals.compactions, text: formatInt(snapshot.totals.compactions) },
+  ]).filter(item => item.value > 0)
   const crew = snapshot.agents.filter(agent => agent.id !== mvp?.id)
   const shownCrew = showAllMembers ? crew : crew.slice(0, 3)
   const hiddenCrew = crew.length - shownCrew.length
@@ -221,13 +221,15 @@ export function ReportOverlay({ snapshot, t, onClose, returnFocus, rich }: Repor
               </div>
             </div>
 
-            <p className="hv-report-l2">
-              {secondary.map((item, index) => (
-                <Fragment key={item.key}>
-                  {index > 0 ? ' · ' : null}
-                  <b>{t(item.key)}</b> {item.value}
-                </Fragment>
-              ))}
+            <p className={`hv-report-l2${secondary.length === 0 ? ' is-empty' : ''}`}>
+              {secondary.length === 0
+                ? t('report.secondaryEmpty')
+                : secondary.map((item, index) => (
+                  <Fragment key={item.key}>
+                    {index > 0 ? ' · ' : null}
+                    <b>{t(item.key)}</b> {item.text}
+                  </Fragment>
+                ))}
             </p>
 
             <div className="hv-report-crew">
