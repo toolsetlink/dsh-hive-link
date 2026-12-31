@@ -49,9 +49,12 @@ describe('Hive native configuration pages', () => {
     expect(section?.options.id).toBe('dsh-hive-link')
     expect(bundle?.options.key).toBe('dsh-hive-link')
     expect(bundle?.component).toBe(section?.component)
-    const inject = bundle?.options.inject as (() => { scope: unknown; t: (key: string) => string }) | undefined
+    const inject = bundle?.options.inject as (() => { scope: unknown; t: (key: string) => string; client: unknown }) | undefined
     expect(inject?.().scope).toBe(scope)
     expect(inject?.().t('config.title')).toBe('config.title')
+    // Diagnostics probe the live client; a missing client makes every
+    // capability look absent.
+    expect(inject?.().client).toBe(ctx)
     for (const cleanup of cleanups.splice(0)) cleanup()
   })
 })

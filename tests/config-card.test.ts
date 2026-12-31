@@ -104,6 +104,29 @@ describe('Hive settings card', () => {
     const html = renderToStaticMarkup(h(ConfigCard, { t, scope: scope({}) }))
     expect(html).not.toContain('hv-star-invite')
   })
+
+  it('reports the capabilities of the client it is given', () => {
+    const services: Record<string, unknown> = {
+      slots: { register: () => {}, inject: () => {} },
+      locale: { bind: () => () => '' },
+      sidebarRightTabs: { register: () => {} },
+      configForms: { whileServed: () => {}, get: () => undefined },
+      pluginNavigation: { openBundle: () => {} },
+      uiWorkspace: { openSession: () => {} },
+      layout: { selectPanel: () => {} },
+    }
+    const client = {
+      get: (name: string): unknown => name === 'remote' ? { session: { page: () => {} } } : services[name],
+    }
+    const html = renderToStaticMarkup(h(ConfigCard, { t, scope: scope({}), client }))
+    expect(html.match(/>已启用</g)).toHaveLength(8)
+    expect(html).not.toContain('>缺失<')
+  })
+
+  it('falls back to the missing label without a client', () => {
+    const html = renderToStaticMarkup(h(ConfigCard, { t, scope: scope({}) }))
+    expect(html.match(/>缺失</g)).toHaveLength(8)
+  })
 })
 
 describe('VersionSection update states', () => {

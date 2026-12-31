@@ -14,6 +14,7 @@ import { REPLAY_SPEEDS, normalizeReplaySpeed } from '../preferences'
 import { CURRENT_THEME_ID, THEME_BUG_URL, THEME_GUIDE_URL, THEME_ISSUES_URL, THEME_PROPOSAL_URL, themeOf } from '../themes'
 import { bundleSizeOf, inspectCapabilities, logCapabilities } from '../capabilities'
 import { HIVE_VERSION } from '../version'
+import type { ClientCtxLike } from './hive/hooks'
 import { HiveNavGlyph } from './HiveNavIcon'
 import { GardenMark } from './GardenView'
 import { RepositoryRow } from './GardenHelp'
@@ -37,7 +38,7 @@ function keyLabel(t: Translate, key: HiveSettingKey): string {
  * reads the served scope, writes one field at a time and explains where the
  * value came from.
  */
-export function ConfigCard({ t, scope }: { t: Translate; scope: ConfigScope }) {
+export function ConfigCard({ t, scope, client }: { t: Translate; scope: ConfigScope; client?: ClientCtxLike }) {
   const subscribe = useCallback((listener: () => void) => {
     const off = scope.subscribe?.(listener)
     return typeof off === 'function' ? off : () => {}
@@ -56,7 +57,7 @@ export function ConfigCard({ t, scope }: { t: Translate; scope: ConfigScope }) {
   const [resetNote, setResetNote] = useState<string | null>(null)
   const [noticeClosed, setNoticeClosed] = useState(false)
   const migration = getMigrationReport()
-  const capabilities = inspectCapabilities()
+  const capabilities = inspectCapabilities(client)
   const bundle = bundleSizeOf()
   const theme = themeOf(CURRENT_THEME_ID)
 
@@ -262,7 +263,7 @@ export function ConfigCard({ t, scope }: { t: Translate; scope: ConfigScope }) {
       <StarInvite t={t} surface="settings" />
 
       <details className="hv-cfg-section hv-diag" onToggle={event => {
-        if (event.currentTarget.open) logCapabilities(undefined, true)
+        if (event.currentTarget.open) logCapabilities(client, true)
       }}>
         <summary className="hv-cfg-subtitle hv-diag-summary">{t('settings.diagnostics')}</summary>
         <p className="hv-cfg-hint">{t('settings.diagnostics.lead')}</p>

@@ -1,11 +1,13 @@
 import type { Translate } from './model'
-import zh from '../../locale/ui.zh.json'
-import en from '../../locale/ui.en.json'
+import zh from './dict/zh.json'
+import en from './dict/en.json'
 
 export const NS = 'dsh-hive-link'
 
-// The dictionaries live in locale/ui.{zh,en}.json so copy changes are plain
-// JSON edits; the bundler inlines them, so there is no runtime fetch.
+// The UI dictionaries live in src/client/dict/{zh,en}.json so copy changes are
+// plain JSON edits; the bundler inlines them, so there is no runtime fetch. They
+// stay out of `locale/` because DSH reads every file there as a language
+// resource and requires a language id as the filename.
 export const DICT_ZH: Record<string, string> = zh
 
 export const DICT_EN: Record<string, string> = en
