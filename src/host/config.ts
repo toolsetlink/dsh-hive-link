@@ -1,21 +1,15 @@
 import Schema from '@deepseek-ai/schemastery'
 
 /**
- * Native DSH plugin configuration — the single source of truth for Hive
- * preferences. Every field is volatile so a change from the DSH config form
- * reaches the browser half without restarting the Host plugin.
- *
- * Numeric ranges are deliberately not enforced by the schema (schemastery does
- * not range-check volatile cells); the client clamps `volume` and normalises
- * `replaySpeed` through `shared/value.clampNum` and the replay speed enum.
- *
- * The guide state is NOT part of this schema: DSH only accepts writes to
- * volatile fields, and "first run on this browser" is a local-only signal.
+ * Native DSH plugin configuration. Every field is volatile so a change in the
+ * Plugins config form reaches the browser half without restarting the Host
+ * plugin. Descriptions stay language-neutral English because older hosts render
+ * this schema in DSH's own form, where the plugin has no locale hook.
  */
 export const Config = Schema.object({
   sidebarPanel: Schema.boolean()
     .default(true)
-    .description('在左侧边栏显示「蜂群」总览入口（关闭后仍可在会话的“蜂群”标签页使用）')
+    .description('Show Colony overview in the left sidebar (the in-session Garden tab stays available)')
     .volatile(),
   sidebarIcon: Schema.union([
     Schema.const('garden'),
@@ -23,22 +17,18 @@ export const Config = Schema.object({
     Schema.const('mono'),
   ])
     .default('garden')
-    .description('左侧「蜂群」入口与设置导航的图标样式：彩蜂、蜜脾或单色线稿')
+    .description('Icon for the sidebar entry and the settings navigation: garden bee, honeycomb or mono')
     .volatile(),
   sound: Schema.boolean()
     .default(false)
-    .description('蜂园音效：起飞、采蜜与归巢的轻提示音')
+    .description('Play short cues for take-off, foraging and homing')
     .volatile(),
   volume: Schema.number()
     .default(0.6)
-    .description('音效音量，0–1；超出范围的值会在客户端收敛到 0–1')
+    .description('Cue volume, 0 to 1')
     .volatile(),
   replaySpeed: Schema.number()
     .default(1)
-    .description('回放默认速度：0.5 / 1 / 2 / 4 / 8 / 16，非法值回落 1')
-    .volatile(),
-  theme: Schema.string()
-    .default('sunlit-garden')
-    .description('蜂园视觉主题，未知主题回落内置主题')
+    .description('Default replay speed: 0.5, 1, 2, 4, 8 or 16')
     .volatile(),
 })

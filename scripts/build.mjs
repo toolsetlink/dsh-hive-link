@@ -15,7 +15,7 @@ const HOST_BUNDLE_MAX_BYTES = 80 * 1024
  * Client bundle budget: three.js is the bulk and the rest is the garden UI.
  * Re-evaluated once with the 0.7.0 feature set (T12): F1 settings, F2 guide,
  * F3 overview analysis and F4 product polish add ~59 KB of components, copy and
- * styles over the 0.6.3 830 KB baseline. Measured 882.6 KB raw / 233.2 KB gzip,
+ * styles over the 0.6.3 830 KB baseline. Measured 893.2 KB raw / 235.8 KB gzip,
  * so the ceilings keep ~2% headroom. Raise them only with a new measurement.
  */
 const CLIENT_BUNDLE_MAX_BYTES = 900 * 1024

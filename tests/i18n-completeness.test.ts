@@ -111,7 +111,6 @@ describe('Chinese and English dictionaries', () => {
   it('keeps the brand eyebrow Latin in both locales', () => {
     expect(Object.values(EYEBROW)).toEqual([
       'HIVE LINK / COLONY OVERVIEW',
-      'HIVE LINK / SETTINGS',
       'HIVE LINK / HARVEST',
     ])
     expect(cjkOf(Object.values(EYEBROW).join(' '))).toEqual([])
@@ -124,7 +123,7 @@ describe('Chinese and English dictionaries', () => {
     expect(plural(en, 'overview.tools.count', 2, { n: 2 })).toBe('2 calls')
     expect(plural(en, 'overview.hive.tools', 1)).toBe('1 tool call')
     expect(plural(en, 'overview.projects.workers', 1, { workers: 1 })).toBe('1 worker')
-    expect(plural(en, 'hud.sidebar.workers', 1)).toBe('1 worker')
+    expect(plural(en, 'ticker.expedition', 1)).toBe('The swarm is out · 1 worker online')
     expect(plural(en, 'amber.flowers', 2)).toBe('2 flowers visited')
     expect(plural(en, 'amber.carried', 1)).toBe('1 jar of honey')
     expect(DICT_ZH['overview.ready.one']).toBe(DICT_ZH['overview.ready.other'])
@@ -154,7 +153,7 @@ describe('English surfaces', () => {
     const scope = { getSnapshot: () => ({ value: {} }), subscribe: () => () => {}, set: async () => true }
     const html = renderToStaticMarkup(h(ConfigCard, { t: en, scope }))
     expect(html).toContain('Hive Link settings')
-    expect(html).toContain('Show Hive Link in the left sidebar')
+    expect(html).toContain('Show Colony overview in the left sidebar')
     expect(cjkOf(html)).toEqual([])
   })
 

@@ -54,7 +54,7 @@
 4. **回放**　按章节或时间点回放成员入场、工具调用、回复、压缩与清巢；章节可悬停/聚焦预览该轮提问与回答；播放速度 0.5×–16×；播完有「再看一次」与「回到实时」两个出口。
 5. **蜂群总览**　左侧一级入口（默认开启）。按 7 天 / 30 天 / 全部汇总蜂蜜、工具、文件、蜂巢与工蜂，含环比、Top-N、最近蜂巢与工作区；可按工作区筛选。
 
-偏好集中在 **DSH 设置 → 蜂群设置**（同一张卡片也可从 **插件 → 已安装插件 → 蜂群** 进入）：侧栏入口、图标样式、主题、音效、音量、回放默认速度。全部实时生效；会话里的齿轮会跳到同一分区，不再打开独立浮层。**帮助** 菜单提供重看引导、蜂园词典与关于（版本、许可、仓库与 Star）。
+偏好集中在 **DSH 设置 → 蜂群设置**（同一张卡片也可从 **插件 → 已安装插件 → 蜂群** 进入）：侧栏入口、图标样式、音效、音量、回放默认速度；主题卡只读展示当前主题与共建入口（D11，不做运行时切换）。全部实时生效；会话里的齿轮会跳到同一分区，不再打开独立浮层。**帮助** 菜单提供重看引导、蜂园词典与关于（版本、许可、仓库与 Star）。
 
 ## 数据与隐私
 
@@ -69,7 +69,7 @@
 
 **看不到「蜂园」入口？**　窗口较窄时入口收进 **更多会话视图**；也可以在会话右侧栏打开 **蜂园** 标签页。左侧的 **蜂群总览** 可在 DSH 设置里关闭，关闭后只隐藏左侧一级入口。
 
-**蜂群总览是空的？**　首次打开需要分批读取会话日志，进度会在页头显示；没有历史会话时本就会是空态。若长时间停在「正在读取」，检查会话日志目录权限。
+**蜂群总览是空的？**　首次打开需要分批读取会话日志，进度会在页头显示；没有历史会话时本就会是空态。若长时间停在「正在清点蜂巢…」，检查会话日志目录权限。
 
 **设置改了但没生效？**　设置在 DSH 配置里，改动即时推送；若卡片显示「仅此浏览器」，说明当前宿主不提供写入能力，偏好只在本机生效。
 
@@ -111,8 +111,8 @@ Hive Link turns multi-agent sessions in DeepSeek Harness into a live 3D bee gard
 ### Quick start
 
 1. **Install** — in DSH open **Plugins → Add plugin ▾ → Install third-party plugin** and enter `dsh-hive-link`. For the Web profile run `dsh plugin --profile web add dsh-hive-link`, then `dsh web`.
-2. **Open the garden** — in any conversation pick **Hive Link** (or **Garden**), or open the **Hive Link** tab in the right sidebar. A three-step guide runs on first launch; replay it any time from **Help**.
-3. **Watch a replay** — press **Replay**, choose a chapter or drag the rail, then use **Watch again** or **Back to live**.
+2. **Open the garden** — in any conversation pick **Hive Link** (or **Garden**), or open the **Garden** tab in the right sidebar. A three-step guide runs on first launch; replay it any time from **Help**.
+3. **Watch a replay** — press **Replay**, choose a chapter or drag the rail, then use **Play again** or **Back to live**.
 
 ### Requirements
 
@@ -134,7 +134,7 @@ Remove `dsh-hive-link` from the DSH plugin list or run `dsh plugin remove dsh-hi
 
 The garden shows the queen and workers flying between flowers, hive and door, with a member inspector for state, tokens and recent actions. Task cells use four states with a permanent legend and read the owner and prerequisites aloud. The context comb shows 100 cells across system prompt, tool definitions, injections, messages, free space and space reserved before compaction; expand any row for cells, share and tokens. Replay follows chapters, previews each turn, runs at 0.5×–16× and ends with two exits. The colony overview aggregates 7-day, 30-day and all-time honey, tools, files, hives and workers, with deltas, Top-N, recent hives and workspaces.
 
-All preferences live in **DSH Settings → Hive Link settings**: sidebar entry, icon style, theme, sound, volume and default replay speed. The in-conversation gear jumps to that section instead of opening its own dialog, and **Help** holds the guide, the glossary and About (version, licence, repository and Star).
+All preferences live in **DSH Settings → Hive Link settings**: sidebar entry, icon style, sound, volume and default replay speed. The theme card is read-only and links to the contribution guide; 0.7.0 has no theme switcher. The in-conversation gear jumps to that section instead of opening its own dialog, and **Help** holds the guide, the glossary and About (version, licence, repository and Star).
 
 ### Data and privacy
 

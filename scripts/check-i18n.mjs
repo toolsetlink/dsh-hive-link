@@ -46,4 +46,15 @@ if (mismatched.length > 0) {
 const empty = [...zhKeys, ...enKeys].filter(key => String(zh[key] ?? '').trim() === '' || String(en[key] ?? '').trim() === '')
 if (empty.length > 0) fail(`blank entries: ${[...new Set(empty)].join(', ')}`)
 
-console.log(`i18n dictionaries OK: ${zhKeys.length} keys, zh and en aligned`)
+// English copy must not contain Chinese characters: a raw CJK run in the EN
+// dictionary is a mistranslation the key/placeholder checks cannot see.
+const cjk = enKeys.filter(key => /[\u4e00-\u9fff]/.test(en[key]))
+if (cjk.length > 0) fail(`Chinese characters in the English dictionary: ${cjk.join(', ')}`)
+
+const zhDoc = await load('zh.json')
+const enDoc = await load('en.json')
+const docDiff = [...new Set([...Object.keys(zhDoc), ...Object.keys(enDoc)])]
+  .filter(key => !(key in zhDoc) || !(key in enDoc))
+if (docDiff.length > 0) fail(`locale/{zh,en}.json keys differ: ${docDiff.join(', ')}`)
+
+console.log(`i18n dictionaries OK: ${zhKeys.length} keys, zh and en aligned, no CJK in EN`)

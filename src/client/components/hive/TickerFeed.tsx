@@ -1,4 +1,5 @@
 import { createElement as h } from 'react'
+import { plural } from '../../i18n'
 import type { SwarmSnapshot, Translate } from '../../model'
 import { formatCompact } from '../../utils'
 import { GardenIcon } from '../GardenView'
@@ -24,7 +25,10 @@ export function TickerFeed({ snapshot, t, hasHistory, anyRunning, loading, onSta
       </header>
       {tickerRows.length === 0 && hasHistory ? (
         <div className="hv-invite">
-          <p>{t('replay.summary', { count: snapshot.agents.length, tools: snapshot.totals.toolCalls, honey: formatCompact(snapshot.totals.outTokens) })}</p>
+          <p>{plural(t, 'replay.summary', snapshot.agents.length, {
+            tools: plural(t, 'overview.tools.count', snapshot.totals.toolCalls),
+            honey: formatCompact(snapshot.totals.outTokens),
+          })}</p>
           <button type="button" className="hv-pillbtn is-replay" disabled={loading}
             title={loading ? t('state.loadingHistory') : t('replay.invite')} onClick={onStartReplay}>
             <GardenIcon name="replay" />{t('replay.invite')}
