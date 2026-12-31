@@ -21,17 +21,26 @@ describe('0.7.1 visual fixes', () => {
   it('lets the KPI row span the overview grid and drops the negative label margin', () => {
     expect(ruleOf('.hv-ov-kpis')).toContain('grid-column: 1 / -1')
     expect(ruleOf('.hv-ov-trend-foot')).not.toContain('margin-top: -5px')
-    expect(ruleOf('.hv-ov-trend-label')).toContain('text-overflow: ellipsis')
+    expect(ruleOf('.hv-ov-trend-axis')).toContain('justify-content: space-between')
+    expect(css).not.toContain('.hv-ov-trend-label')
   })
 
   it('scales task-cell content with the hex instead of spilling out', () => {
     const inner = ruleOf('.hv-cell-inner')
-    expect(inner).toContain('var(--hv-cell-h)')
     expect(inner).toContain('overflow: hidden')
-    expect(inner).toContain('clip-path')
+    expect(inner).toContain('clip-path: var(--hv-cell-clip)')
+    expect(inner).toContain('inset: 7% 9%')
     expect(ruleOf('.hv-cell-subject')).toContain('clamp(')
     expect(css).toContain('@container hv (max-width: 519px)')
     expect(css).toContain('@container hv (max-width: 341px)')
+  })
+
+  it('keeps the harvest bars and fold-out honest', () => {
+    expect(ruleOf('.hv-report-l1-bar')).toContain('margin: 8px -16px 0 0')
+    expect(ruleOf('.hv-report-l1-bar')).toContain('width: auto')
+    const more = ruleOf('.hv-report-more dl')
+    expect(more).toContain('repeat(2, minmax(0, 1fr))')
+    expect(more).toContain('max-width: 520px')
   })
 
   it('keeps the replay button borderless like its neighbours', () => {
