@@ -164,5 +164,8 @@ describe('Config bridge and migration', () => {
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(getMigrationReport()).toMatchObject({ state: 'failed', failed: ['sound'] })
     expect(storage.getItem(MIGRATED_KEY)).toBeNull()
+    // The local value stays effective for this session, so sound still follows
+    // the user's 0.6.x choice instead of snapping back to the default.
+    expect(getHiveSettings().sound).toBe(true)
   })
 })
