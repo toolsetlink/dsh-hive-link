@@ -130,19 +130,6 @@ export function cacheHitPercentOfAgent(agent: HiveAgentView): number | undefined
   return cacheHitPercentOf(agent.tokensIn, agent.cacheReadTokens, agent.cacheWriteTokens)
 }
 
-const VERB_ARCHETYPE: Record<string, string> = {
-  'verb.build': 'builder',
-  'verb.scout': 'scout',
-  'verb.read': 'forager',
-  'verb.run': 'worker',
-  'verb.organize': 'envoy',
-  'verb.study': 'scholar',
-  'verb.voyage': 'voyager',
-  'verb.present': 'presenter',
-  'verb.cua': 'pilot',
-  'verb.plot': 'planner',
-}
-
 /**
  * A playful role grown from the agent's observed tool mix. This is a client
  * derivation over the recent event ring, not a stored profile.

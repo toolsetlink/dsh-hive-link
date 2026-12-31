@@ -91,8 +91,6 @@ export class SwarmStore {
 
   private seenTeamEnabled = false
 
-  private taskSignatureValue = ''
-
   private broadcasts: Broadcast[] = []
 
   private broadcastCounter = 0
@@ -114,8 +112,6 @@ export class SwarmStore {
   private peakAgents = 0
 
   private expeditionAnnounced = false
-
-  private initializedAt = 0
 
   constructor(ctx: ClientHost, sessionId: string, t: Translate) {
     this.ctx = ctx
@@ -199,13 +195,11 @@ export class SwarmStore {
 
     if (!this.initialized) {
       this.initialized = true
-      this.initializedAt = now
       for (const agent of family.agents) {
         this.seenAgents.add(agent.id)
         this.seenSeq.set(agent.id, maxSeqOf(agent.recent))
       }
       this.seenTasks = taskMapOf(family.tasks)
-      this.taskSignatureValue = taskSignature(family.tasks)
       this.seenTeamEnabled = family.teamEnabled
       this.everActive = family.agents.some(agent => agent.running)
       this.peakAgents = family.agents.length
@@ -274,8 +268,6 @@ export class SwarmStore {
       }
     }
     this.seenTasks = nextTasks
-    const nextSignature = taskSignature(family.tasks)
-    if (nextSignature !== this.taskSignatureValue) this.taskSignatureValue = nextSignature
 
     const anyRunning = family.agents.some(agent => agent.running)
     if (!this.seenTeamEnabled && family.teamEnabled) {

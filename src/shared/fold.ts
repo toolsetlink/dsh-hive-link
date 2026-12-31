@@ -58,7 +58,7 @@ function basenameOf(value: string): string {
 }
 
 /** Turn a tool call's raw arguments into a short, safe hint of what it is working on. */
-export function toolTargetOf(tool: string, rawArguments: unknown): string | undefined {
+export function toolTargetOf(_tool: string, rawArguments: unknown): string | undefined {
   if (typeof rawArguments !== 'string' || rawArguments.trim() === '') return undefined
   let args: Record<string, unknown> | null = null
   try {

@@ -66,6 +66,4 @@ export function createUpdateChecker(fetcher: UpdateFetcher = (url, init) => fetc
   }
 }
 
-export type UpdateChecker = ReturnType<typeof createUpdateChecker>
-
 export const versionCheck = createUpdateChecker()

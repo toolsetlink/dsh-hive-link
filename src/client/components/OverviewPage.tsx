@@ -1,4 +1,4 @@
-import { createElement as h, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, createElement as h, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { HiveOverviewDayPoint, HiveOverviewHive, HiveOverviewMonthPoint, HiveOverviewResult, OverviewRange } from '../../shared/overview'
 import type { Translate } from '../model'
 import { formatCompact, formatInt } from '../utils'

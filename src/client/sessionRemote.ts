@@ -21,12 +21,6 @@ export interface HistoryRecordLike {
   event: HistoryEventLike
 }
 
-export interface HistoryPageLike {
-  cursor?: number
-  records: HistoryRecordLike[]
-  hasMore: boolean
-}
-
 export type HistoryAddress =
   | { kind: 'session'; sessionId: string }
   | { kind: 'subagent'; parentSessionId: string; childSessionId: string; mode: 'unknown' }

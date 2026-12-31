@@ -51,10 +51,6 @@ export function callsignCode(id: string): string {
   return n.toString(36).toUpperCase().padStart(2, '0')
 }
 
-export function hueOf(id: string, spread = 300, base = 170): number {
-  return (base + (shortHash(id) % spread)) % 360
-}
-
 export function truncate(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, Math.max(1, max - 1))}…` : value
 }
