@@ -13,6 +13,7 @@ import {
   type HiveState,
   type HiveTaskStatus,
 } from './hive'
+import { asRecord, basenameOf, clip, numOf, textOf } from './value'
 
 const TARGET_MAX = 56
 const TASK_SUBJECT_MAX = 56
@@ -32,37 +33,12 @@ export function initialHiveState(inheritedEventCount: unknown): HiveState {
   return { cut, counts: emptyHiveCounts(), inFlight: {}, recent: [], files: [], messages: [] }
 }
 
-function recordOf(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : null
-}
-
-function textOf(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim() !== '' ? value : undefined
-}
-
-function finiteOf(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
-}
-
-function clip(value: string, max: number): string {
-  const flat = value.replace(/\s+/g, ' ').trim()
-  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat
-}
-
-function basenameOf(value: string): string {
-  const flat = value.replace(/\\/g, '/').replace(/\/+$/, '')
-  const name = flat.slice(flat.lastIndexOf('/') + 1)
-  return name === '' ? value : name
-}
-
 /** Turn a tool call's raw arguments into a short, safe hint of what it is working on. */
 export function toolTargetOf(_tool: string, rawArguments: unknown): string | undefined {
   if (typeof rawArguments !== 'string' || rawArguments.trim() === '') return undefined
   let args: Record<string, unknown> | null = null
   try {
-    args = recordOf(JSON.parse(rawArguments))
+    args = asRecord(JSON.parse(rawArguments))
   } catch {
     return undefined
   }
@@ -96,7 +72,7 @@ export function isReadTool(tool: string): boolean {
 function parsedArgs(rawArguments: unknown): Record<string, unknown> | null {
   if (typeof rawArguments !== 'string' || rawArguments.trim() === '') return null
   try {
-    return recordOf(JSON.parse(rawArguments))
+    return asRecord(JSON.parse(rawArguments))
   } catch {
     return null
   }
@@ -195,14 +171,14 @@ function toolNameOf(value: unknown): string {
  * inherited event so the projection registry performs zero downstream work.
  */
 export function applyHiveEvent(state: HiveState, rawEvent: unknown): HiveState {
-  const event = recordOf(rawEvent)
+  const event = asRecord(rawEvent)
   if (event === null) return state
-  const seq = finiteOf(event.seq)
-  const time = finiteOf(event.time)
+  const seq = numOf(event.seq)
+  const time = numOf(event.time)
   const type = textOf(event.type)
   if (seq === undefined || time === undefined || type === undefined) return state
   if (seq < state.cut) return state
-  const data = recordOf(event.data) ?? {}
+  const data = asRecord(event.data) ?? {}
   const base: Omit<HiveState, 'recent'> = {
     ...state,
     firstAt: state.firstAt ?? time,
@@ -220,7 +196,7 @@ export function applyHiveEvent(state: HiveState, rawEvent: unknown): HiveState {
       break
     }
     case 'turn/end': {
-      const reason = recordOf(data.reason)?.kind
+      const reason = asRecord(data.reason)?.kind
       entry = eventOf(seq, time, 'turn-end', textOf(reason) === undefined ? {} : { reason: clip(String(reason), 24) })
       break
     }
@@ -235,26 +211,26 @@ export function applyHiveEvent(state: HiveState, rawEvent: unknown): HiveState {
       break
     }
     case 'assistant/message': {
-      const usage = recordOf(data.usage) ?? {}
-      const input = finiteOf(usage.inputTokens) ?? 0
-      const output = finiteOf(usage.outputTokens) ?? 0
+      const usage = asRecord(data.usage) ?? {}
+      const input = numOf(usage.inputTokens) ?? 0
+      const output = numOf(usage.outputTokens) ?? 0
       counts = {
         ...state.counts,
         assistantMessages: state.counts.assistantMessages + 1,
         inTokens: state.counts.inTokens + input,
         outTokens: state.counts.outTokens + output,
-        cacheReadTokens: state.counts.cacheReadTokens + (finiteOf(usage.cacheReadTokens) ?? 0),
-        cacheWriteTokens: state.counts.cacheWriteTokens + (finiteOf(usage.cacheWriteTokens) ?? 0),
-        reasoningTokens: state.counts.reasoningTokens + (finiteOf(usage.reasoningTokens) ?? 0),
+        cacheReadTokens: state.counts.cacheReadTokens + (numOf(usage.cacheReadTokens) ?? 0),
+        cacheWriteTokens: state.counts.cacheWriteTokens + (numOf(usage.cacheWriteTokens) ?? 0),
+        reasoningTokens: state.counts.reasoningTokens + (numOf(usage.reasoningTokens) ?? 0),
       }
-      const reported = recordOf(data.usage) !== null
-      const pressure = input + (finiteOf(usage.cacheReadTokens) ?? 0) + (finiteOf(usage.cacheWriteTokens) ?? 0)
+      const reported = asRecord(data.usage) !== null
+      const pressure = input + (numOf(usage.cacheReadTokens) ?? 0) + (numOf(usage.cacheWriteTokens) ?? 0)
       if (reported) base.pressureTokens = pressure
       entry = eventOf(seq, time, 'assistant', {
         ...(input > 0 ? { inTokens: Math.round(input) } : {}),
-        cacheReadTokens: finiteOf(usage.cacheReadTokens),
-        cacheWriteTokens: finiteOf(usage.cacheWriteTokens),
-        reasoningTokens: finiteOf(usage.reasoningTokens),
+        cacheReadTokens: numOf(usage.cacheReadTokens),
+        cacheWriteTokens: numOf(usage.cacheWriteTokens),
+        reasoningTokens: numOf(usage.reasoningTokens),
         ...(output > 0 ? { outTokens: Math.round(output) } : {}),
         ...(reported ? { pressureTokens: pressure } : {}),
         ...(base.contextWindow === undefined ? {} : { window: base.contextWindow }),
@@ -263,7 +239,7 @@ export function applyHiveEvent(state: HiveState, rawEvent: unknown): HiveState {
     }
     case 'request/context': {
       const nextModel = textOf(data.model)
-      const window = finiteOf(data.contextWindow)
+      const window = numOf(data.contextWindow)
       if (nextModel === undefined && window === undefined) return state
       if (nextModel !== undefined) base.model = nextModel
       if (window !== undefined) base.contextWindow = window
@@ -275,7 +251,7 @@ export function applyHiveEvent(state: HiveState, rawEvent: unknown): HiveState {
     }
     case 'compaction/summary':
     case 'compaction/prune': {
-      const reclaimed = finiteOf(data.shadowedTokenCount) ?? 0
+      const reclaimed = numOf(data.shadowedTokenCount) ?? 0
       const pruned = type === 'compaction/prune'
       counts = {
         ...state.counts,
@@ -332,11 +308,11 @@ export function applyHiveEvent(state: HiveState, rawEvent: unknown): HiveState {
       break
     }
     case 'tool/result': {
-      const message = recordOf(data.message) ?? {}
+      const message = asRecord(data.message) ?? {}
       const callId = textOf(message.toolCallId) ?? textOf(data.callId) ?? `seq-${seq}`
       const open = state.inFlight[callId]
       const error = data.error !== undefined || message.isError === true
-      const errorInfo = recordOf(data.error)
+      const errorInfo = asRecord(data.error)
       const opens = { ...state.inFlight }
       delete opens[callId]
       inFlight = opens
@@ -358,7 +334,7 @@ export function applyHiveEvent(state: HiveState, rawEvent: unknown): HiveState {
       break
     }
     case 'team/member': {
-      const member = recordOf(data.member) ?? {}
+      const member = asRecord(data.member) ?? {}
       const name = textOf(member.name)
       const role = textOf(member.role)
       const phase = textOf(member.phase)
@@ -372,7 +348,7 @@ export function applyHiveEvent(state: HiveState, rawEvent: unknown): HiveState {
       break
     }
     case 'team/task': {
-      const task = recordOf(data.task) ?? {}
+      const task = asRecord(data.task) ?? {}
       const id = textOf(task.id)
       const subject = textOf(task.subject)
       if (id === undefined) break

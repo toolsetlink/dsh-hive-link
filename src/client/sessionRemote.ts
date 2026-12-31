@@ -38,6 +38,8 @@ export interface SessionRemoteLike {
   follow?: (request: { address: HistoryAddress; maxMessages?: number }, signal: AbortSignal) => AsyncIterable<unknown>
 }
 
+import { asRecord } from '../shared/value'
+
 type ClientLike = { get(name: string): unknown }
 type InjectorLike = { inject(deps: string[], callback: (scope: any) => void | (() => void)): unknown }
 
@@ -46,15 +48,9 @@ const SESSION_SERVICE_KEYS = ['remote:session', 'remote.session'] as const
 
 let bound: SessionRemoteLike | undefined
 
-function recordOf(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : null
-}
-
 /** Keep only callable methods, bound to the namespace object that owns them. */
 export function asSessionRemote(value: unknown): SessionRemoteLike | undefined {
-  const source = recordOf(value)
+  const source = asRecord(value)
   if (source === null) return undefined
   const remote: SessionRemoteLike = {}
   if (typeof source.events === 'function') remote.events = source.events.bind(value)
@@ -71,7 +67,7 @@ export function asSessionRemote(value: unknown): SessionRemoteLike | undefined {
 export function sessionRemoteOf(client?: ClientLike): SessionRemoteLike | undefined {
   if (bound !== undefined) return bound
   try {
-    return asSessionRemote(recordOf(client?.get('remote'))?.session)
+    return asSessionRemote(asRecord(client?.get('remote'))?.session)
   } catch {
     return undefined
   }
@@ -90,7 +86,7 @@ export function bindSessionRemote(ctx: InjectorLike): void {
       ctx.inject(['remote', key], scope => {
         let next: SessionRemoteLike | undefined
         try {
-          next = asSessionRemote(recordOf(scope?.remote)?.session)
+          next = asSessionRemote(asRecord(scope?.remote)?.session)
         } catch {
           next = undefined
         }

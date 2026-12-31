@@ -52,4 +52,23 @@ if (pkg.engines?.dsh !== floor) {
   fail(`engines.dsh is ${JSON.stringify(pkg.engines?.dsh)}, expected ${JSON.stringify(floor)} (lowest matrix release)`)
 }
 
+/**
+ * The install-time peer signal must match what the plugin injects at runtime:
+ * every `dsh.client.inject` package needs an optional peer declaration, and no
+ * extra DSH client/api peer may linger without being injected.
+ */
+const injected = new Set(pkg.dsh?.client?.inject ?? [])
+const peers = new Set(Object.keys(pkg.peerDependencies ?? {}))
+const missingPeers = [...injected].filter(name => !peers.has(name))
+const strayPeers = [...peers].filter(name => /^@deepseek-ai\/dsh-(?:api|client)-/.test(name) && !injected.has(name))
+if (missingPeers.length > 0 || strayPeers.length > 0) {
+  fail('peerDependencies do not match dsh.client.inject '
+    + `(missing: ${missingPeers.join(', ') || 'none'}; not injected: ${strayPeers.join(', ') || 'none'})`)
+}
+const notOptional = [...injected].filter(name => pkg.peerDependenciesMeta?.[name]?.optional !== true)
+if (notOptional.length > 0) {
+  fail(`injected peers must be optional (${notOptional.join(', ')})`)
+}
+
 console.log(`compatibility matrix OK: ${sorted.join(', ')}`)
+console.log(`peerDependencies OK: ${injected.size} injected packages, all optional`)

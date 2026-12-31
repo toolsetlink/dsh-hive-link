@@ -1,18 +1,7 @@
 import type { Translate } from './model'
 
-export type Rec = Record<string, unknown>
-
-export function asRecord(value: unknown): Rec | null {
-  return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Rec : null
-}
-
-export function numOf(value: unknown): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : 0
-}
-
-export function textOf(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim() !== '' ? value : undefined
-}
+export { asRecord, basenameOf, clip, numOf, numOfOr, pad2, textOf } from '../shared/value'
+export type { Rec } from '../shared/value'
 
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))

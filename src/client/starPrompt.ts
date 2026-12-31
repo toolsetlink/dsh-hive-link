@@ -1,3 +1,4 @@
+import { asRecord, numOf } from '../shared/value'
 import { readLocal, writeLocal } from './utils'
 
 export const STAR_PROMPT_KEY = 'dsh-hive.starPrompt'
@@ -21,19 +22,14 @@ const EMPTY: StarPromptState = { shown: 0, starred: false, dismissed: false }
 // Closing and reopening settings in one page load must not show the prompt twice.
 let shownInPage = false
 
-function finiteOf(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
-}
-
 function stateOf(raw: string | null): StarPromptState {
   if (raw === null || raw.trim() === '') return { ...EMPTY }
   try {
-    const parsed: unknown = JSON.parse(raw)
-    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return { ...EMPTY }
-    const rec = parsed as Record<string, unknown>
-    const shown = finiteOf(rec.shown)
-    const lastShownAt = finiteOf(rec.lastShownAt)
-    const snoozeUntil = finiteOf(rec.snoozeUntil)
+    const rec = asRecord(JSON.parse(raw))
+    if (rec === null) return { ...EMPTY }
+    const shown = numOf(rec.shown)
+    const lastShownAt = numOf(rec.lastShownAt)
+    const snoozeUntil = numOf(rec.snoozeUntil)
     return {
       shown: shown === undefined ? 0 : Math.floor(shown),
       ...(lastShownAt === undefined ? {} : { lastShownAt }),
