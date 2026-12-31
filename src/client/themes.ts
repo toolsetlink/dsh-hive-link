@@ -4,6 +4,7 @@
  * added without touching the rest of the project.
  */
 export const HIVE_REPOSITORY_URL = 'https://github.com/toolsetlink/dsh-hive-link'
+export const HIVE_LICENSE_URL = HIVE_REPOSITORY_URL + '/blob/main/LICENSE'
 export const THEME_GUIDE_URL = HIVE_REPOSITORY_URL + '/blob/main/docs/themes.md'
 export const THEME_PROPOSAL_URL = HIVE_REPOSITORY_URL + '/issues/new?template=theme-proposal.yml&title=%5BTheme%5D%20'
 export const THEME_BUG_URL = HIVE_REPOSITORY_URL + '/issues/new?template=theme-bug.yml&title=%5BTheme+bug%5D%20'

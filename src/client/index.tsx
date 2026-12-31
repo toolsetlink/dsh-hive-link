@@ -5,7 +5,13 @@ import { GardenMark } from './components/GardenView'
 import { OverviewPage } from './components/OverviewPage'
 import { ConfigCard } from './components/ConfigCard'
 import { HiveNavIcon } from './components/HiveNavIcon'
-import { rememberSidebarIcon, sidebarIconOf, sidebarPanelEnabled, type ConfigForms, type ConfigScope } from './panelConfig'
+import {
+  attachHiveConfig,
+  getHiveSettings,
+  subscribeHiveSettings,
+  type ConfigForms,
+  type ConfigScope,
+} from './config'
 import styles from './styles.css'
 import { bindSessionRemote } from './sessionRemote'
 import { logCapabilities } from './capabilities'
@@ -158,16 +164,11 @@ function registerGlobalOverview(ctx: ClientCtx): () => void {
     console.warn('dsh-hive-link: global overview page failed to register', error)
   }
 
-  let scope: ConfigScope | undefined
   let offScope: (() => void) | undefined
   let rowDisposer: (() => void) | undefined
   let rowVisible: boolean | null = null
 
-  const wanted = (): boolean => {
-    const value = scope?.getSnapshot?.()?.value
-    rememberSidebarIcon(sidebarIconOf(value))
-    return sidebarPanelEnabled(value)
-  }
+  const wanted = (): boolean => getHiveSettings().sidebarPanel
   const syncRow = (): void => {
     const next = wanted()
     if (next === rowVisible) return
@@ -199,11 +200,9 @@ function registerGlobalOverview(ctx: ClientCtx): () => void {
       /* ignore scope teardown */
     }
     offScope = undefined
-    scope = next
-    if (scope !== undefined && typeof scope.subscribe === 'function') {
-      const off = scope.subscribe(syncRow)
-      if (typeof off === 'function') offScope = off
-    }
+    attachHiveConfig(next)
+    // The bridge also feeds sound, replay defaults and the theme.
+    offScope = subscribeHiveSettings(syncRow)
     syncRow()
   }
 

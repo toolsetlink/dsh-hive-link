@@ -1,8 +1,9 @@
-import { createElement as h, useEffect, useRef, useState } from 'react'
+import { Fragment, createElement as h, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { mountGarden, type GardenFrame } from '../garden'
 import { gardenAgents } from '../flight'
 import type { GardenObject } from '../amberScene'
 import type { Translate } from '../model'
+import { claimFirstPulse, getSceneLabels, guideSeen, subscribeSceneLabels } from '../guide'
 
 const icons = {
   replay: 'M3 4v6h6M3.3 10a9 9 0 1 1 1.6 7M10 8l6 4-6 4Z',
@@ -47,7 +48,22 @@ export function GardenView({ snapshot, clock, compact, selectedId, onPick, t, am
   const garden = useRef<ReturnType<typeof mountGarden> | null>(null)
   const drag = useRef({ x: 0, y: 0, moved: false })
   const [fallback, setFallback] = useState(false)
+  const [pulse, setPulse] = useState(false)
+  const sceneLabels = useSyncExternalStore(subscribeSceneLabels, getSceneLabels, getSceneLabels)
   const agents = gardenAgents(snapshot.agents)
+  useEffect(() => {
+    // The five-second first-paint pulse runs once per page and yields to the
+    // guide, to reduced motion and to an explicit "labels hidden" choice.
+    if (!claimFirstPulse() || !guideSeen() || getSceneLabels() === 'off') return
+    try {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    } catch {
+      /* matchMedia is optional in tests */
+    }
+    setPulse(true)
+    const timer = window.setTimeout(() => setPulse(false), 5000)
+    return () => window.clearTimeout(timer)
+  }, [])
   useEffect(() => {
     if (!canvas.current || !labels.current) return
     try {
@@ -72,14 +88,34 @@ export function GardenView({ snapshot, clock, compact, selectedId, onPick, t, am
     amber?.open(spot)
   }
   if (fallback) return (
-    <div className="hv-garden-fallback">
+    <div className={`hv-garden-fallback${amber ? '' : ' is-plain'}`} data-scene-labels={sceneLabels}>
       <small>{t('theme.fallback')}</small>
       {agents.map(agent => <button key={agent.id} type="button" className={agent.running ? 'is-working' : ''}
+        data-guide-anchor={agent.isLead ? 'guide.member' : undefined}
         onClick={() => onPick(agent.id)}><GardenMark />{agent.displayName}</button>)}
+      {amber ? (
+        <>
+          <span className="hv-garden-fallback-sep" aria-hidden="true" />
+          <button type="button" data-guide-anchor="guide.hive" onClick={() => open('hive')}>
+            <GardenIcon name="honey" />{t('atlas.comb.title')}
+          </button>
+          {amber.flowers.length > 0 ? (
+            <button type="button" data-guide-anchor="guide.flower" onClick={() => open(0)}>
+              <GardenIcon name="tasks" />{t('theme.fallback.fields')}
+            </button>
+          ) : null}
+          {amber.letter ? (
+            <button type="button" data-guide-anchor="guide.post" onClick={() => open('post')}>
+              <GardenIcon name="feed" />{t('amber.post')}
+            </button>
+          ) : null}
+        </>
+      ) : null}
+      <p className="hv-garden-fallback-hint">{t('theme.fallback.hint')}</p>
     </div>
   )
   return (
-    <div className="hv-garden" onPointerDown={event => {
+    <div className={`hv-garden${pulse ? ' is-pulse' : ''}`} data-scene-labels={sceneLabels} onPointerDown={event => {
       if (event.button !== 0 || !event.isPrimary) return
       drag.current = { x: event.clientX, y: event.clientY, moved: false }
       event.currentTarget.setPointerCapture(event.pointerId)
@@ -103,14 +139,21 @@ export function GardenView({ snapshot, clock, compact, selectedId, onPick, t, am
       </svg>}
       <canvas ref={canvas} aria-hidden="true" />
       {amber && <div ref={spots} className="ha-spots" onPointerDown={e => e.stopPropagation()}>
-        <button type="button" title={t('atlas.comb.title')} aria-label={t('atlas.comb.title')} onClick={() => open('hive')}/>
-        <button type="button" hidden={!amber.letter} title={t('amber.post')} aria-label={t('amber.post')} onClick={() => open('post')}/>
+        <button type="button" data-guide-anchor="guide.hive" title={t('atlas.comb.title')} aria-label={t('atlas.comb.title')} onClick={() => open('hive')}>
+          <span className="ha-spot-label">{t('spot.hive')}</span>
+        </button>
+        <button type="button" data-guide-anchor={amber.letter ? 'guide.post' : undefined} hidden={!amber.letter} title={t('amber.post')} aria-label={t('amber.post')} onClick={() => open('post')}>
+          <span className="ha-spot-label">{t('spot.post')}</span>
+        </button>
         {amber.flowers.map((f, i) => <button key={f.path} type="button" title={f.path}
-          aria-label={f.path} onClick={() => open(i)} />)}
+          aria-label={f.path} data-guide-anchor={i === 0 ? 'guide.flower' : undefined} onClick={() => open(i)}>
+          <span className="ha-spot-label">{t('spot.flower')}</span>
+        </button>)}
       </div>}
       <div className={`hv-bees${agents.length > 5 ? ' is-dense' : ''}`} ref={labels}>
         {agents.map(agent => (
           <button key={agent.id} type="button" className={`hv-bee${agent.running ? ' is-working' : ''}`}
+            data-guide-anchor={agent.isLead ? 'guide.member' : undefined}
             aria-label={t('hud.inspector.openAgent', { name: agent.displayName })}
             aria-pressed={agent.id === selectedId}
             onPointerDown={event => {
