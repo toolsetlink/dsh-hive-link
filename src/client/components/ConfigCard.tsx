@@ -13,14 +13,14 @@ import {
 import { REPLAY_SPEEDS, normalizeReplaySpeed } from '../preferences'
 import { CURRENT_THEME_ID, THEME_BUG_URL, THEME_GUIDE_URL, THEME_ISSUES_URL, THEME_PROPOSAL_URL, themeOf } from '../themes'
 import { bundleSizeOf, inspectCapabilities, logCapabilities } from '../capabilities'
+import { getSceneLabels, markSettingsSeen, setSceneLabels, subscribeSceneLabels, type SceneLabels } from '../guide'
 import type { ClientCtxLike } from './hive/hooks'
 import { HiveNavGlyph } from './HiveNavIcon'
 import { GardenMark } from './GardenView'
-import { RepositoryRow } from './GardenHelp'
-import { StarInvite } from './StarPrompt'
-import { VersionSection } from './VersionSection'
+import { AboutFold } from './AboutSection'
 
 const RESET_KEYS = ['sidebarPanel', 'sidebarIcon', 'sound', 'volume', 'replaySpeed'] as const
+const SCENE_LABEL_CHOICES: readonly SceneLabels[] = ['auto', 'on', 'off']
 
 function keyLabel(t: Translate, key: HiveSettingKey): string {
   if (key === 'sidebarPanel') return t('config.sidebarPanel')
@@ -60,6 +60,8 @@ export function ConfigCard({ t, scope, client }: { t: Translate; scope: ConfigSc
   }, [confirmReset])
   const [resetNote, setResetNote] = useState<string | null>(null)
   const [noticeClosed, setNoticeClosed] = useState(false)
+  const sceneLabels = useSyncExternalStore(subscribeSceneLabels, getSceneLabels, getSceneLabels)
+  useEffect(() => { markSettingsSeen() }, [])
   const migration = getMigrationReport()
   const capabilities = inspectCapabilities(client)
   const enabledCapabilities = capabilities.filter(capability => capability.enabled).length
@@ -188,6 +190,7 @@ export function ConfigCard({ t, scope, client }: { t: Translate; scope: ConfigSc
             })}
           </div>
         </div>
+
       </section>
 
       <section className="hv-cfg-group" aria-labelledby="hv-cfg-group-theme">
@@ -206,6 +209,28 @@ export function ConfigCard({ t, scope, client }: { t: Translate; scope: ConfigSc
             <span className="hv-settings-sr">{t('settings.theme.external')}</span>
           </a>
         </div>
+
+        <div className="hv-cfg-row">
+          <div className="hv-cfg-copy">
+            <span className="hv-cfg-label"><strong>{t('settings.sceneLabels')}</strong></span>
+            <span>{t('settings.sceneLabels.hint')}</span>
+          </div>
+          <div className="hv-cfg-segmented" role="radiogroup" aria-label={t('settings.sceneLabels')}>
+            {SCENE_LABEL_CHOICES.map(value => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={sceneLabels === value}
+                className={`hv-cfg-segment${sceneLabels === value ? ' is-on' : ''}`}
+                onClick={() => setSceneLabels(value)}
+              >
+                {t(`scene.labels.${value}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <p className="hv-cfg-links">
           <a href={THEME_PROPOSAL_URL} target="_blank" rel="noopener noreferrer">{t('settings.theme.propose')}<span className="hv-settings-sr">{t('settings.theme.external')}</span></a>
           <span aria-hidden="true">·</span>
@@ -271,10 +296,7 @@ export function ConfigCard({ t, scope, client }: { t: Translate; scope: ConfigSc
 
       <section className="hv-cfg-group" aria-labelledby="hv-cfg-group-help">
         <h4 id="hv-cfg-group-help" className="hv-cfg-grouptitle">{t('config.group.helpAbout')}</h4>
-        <p className="hv-cfg-hint">{t('config.helpPointer')}</p>
-        <VersionSection t={t} client={client} />
-        <RepositoryRow t={t} />
-        <StarInvite t={t} surface="settings" />
+        <AboutFold t={t} client={client} />
       </section>
 
       <details className="hv-cfg-group hv-diag" onToggle={event => {

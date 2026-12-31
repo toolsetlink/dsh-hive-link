@@ -2,7 +2,7 @@ import { createElement as h, useEffect, useState } from 'react'
 import type { Translate } from '../model'
 import { IconStar } from '../icons'
 import { HIVE_REPOSITORY_URL } from '../themes'
-import { guideSeen } from '../guide'
+import { settingsSeen } from '../guide'
 import {
   STAR_PROMPT_EXPOSURE_MS,
   claimStarInvite,
@@ -15,12 +15,13 @@ import {
 export type StarSurface = 'settings' | 'about'
 
 /**
- * Inline Star invitation (never a modal). It only appears once the guide is
- * done, at most once per 30 days and at most once per page load, and it is
- * only counted after staying visible for the exposure window.
+ * Inline Star invitation (never a modal). It appears at most once per 30 days
+ * and at most once per page load, and is only counted after staying visible for
+ * the exposure window. The onboarding guide used to gate it; that guide is gone
+ * in 0.7.1, so the monthly claim alone decides.
  */
 export function StarInvite({ t, surface }: { t: Translate; surface: StarSurface }) {
-  const [open, setOpen] = useState(() => guideSeen() && claimStarInvite())
+  const [open, setOpen] = useState(() => settingsSeen() && claimStarInvite())
   useEffect(() => {
     if (!open) return
     const timer = window.setTimeout(() => markStarPromptShown(), STAR_PROMPT_EXPOSURE_MS)

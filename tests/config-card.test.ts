@@ -49,13 +49,13 @@ describe('Hive settings card', () => {
     expect(html).toContain('在左侧边栏显示蜂群总览')
     expect(html).toContain('默认开启')
     expect(html).toContain('role="switch" aria-checked="true"')
-    expect(html.match(/role="radio"/g)).toHaveLength(3)
+    expect(html.match(/role="radio"/g)).toHaveLength(6)
     expect(html).toContain('彩蜂')
     expect(html).toContain('晴昼蜂园')
     expect(html).toContain('音效')
     expect(html).toContain('id="hv-cfg-volume"')
     expect(html).toContain('回放默认速度')
-    expect(html).toContain('帮助')
+    expect(html).toContain('关于')
     expect(html).toContain('恢复默认')
     expect(html).toContain('诊断')
     expect(html).toContain('v' + HIVE_VERSION)
@@ -100,9 +100,16 @@ describe('Hive settings card', () => {
     expect(html).toContain('已迁移')
   })
 
-  it('does not invite a Star before the guide is done', () => {
+  it('puts the scene label preference in the theme group', () => {
     const html = renderToStaticMarkup(h(ConfigCard, { t, scope: scope({}) }))
-    expect(html).not.toContain('hv-star-invite')
+    expect(html).toContain('场景标签')
+    expect(html).toContain('hv-cfg-segmented')
+    expect(html.match(/role="radio" aria-checked="true"/g)).toHaveLength(2)
+    const themeAt = html.indexOf('主题与场景')
+    const labelsAt = html.indexOf('场景标签')
+    const playbackAt = html.indexOf('声音与回放')
+    expect(labelsAt).toBeGreaterThan(themeAt)
+    expect(labelsAt).toBeLessThan(playbackAt)
   })
 
   it('reports the capabilities of the client it is given', () => {
@@ -130,13 +137,13 @@ describe('Hive settings card', () => {
 
   it('groups the card into the five documented sections', () => {
     const html = renderToStaticMarkup(h(ConfigCard, { t, scope: scope({}) }))
-    const titles = ['入口与图标', '主题', '声音与回放', '帮助与关于', '诊断']
+    const titles = ['入口与图标', '主题与场景', '声音与回放', '关于', '诊断']
     const positions = titles.map(title => html.indexOf(`>${title}<`))
     expect(positions.every(position => position >= 0)).toBe(true)
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)
     expect(html.match(/hv-cfg-grouptitle/g)).toHaveLength(titles.length)
     // Version, repository and the Star invite belong to Help & about, before diagnostics.
-    const helpAt = html.indexOf('帮助与关于')
+    const helpAt = html.indexOf('>关于<')
     const diagnosticsAt = html.indexOf('hv-cfg-group hv-diag')
     expect(html.indexOf('hv-settings-version-title')).toBeGreaterThan(helpAt)
     expect(html.indexOf('hv-github-row')).toBeGreaterThan(helpAt)
