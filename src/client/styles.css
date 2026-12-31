@@ -1288,6 +1288,13 @@ button.hv-ov-heatcell:focus-visible { outline: 2px solid var(--btn-focus-ring); 
 
 /* 侧栏 360px：0.7.0 只保留精简视图与会话入口 */
 .hv-full { container-type: inline-size; }
+/* 蜂园页面四周统一安全留白：10px 纵向 / 12px 横向，复用按钮间距 token；
+   侧栏与沉浸模式各自管理内距，避免双重留白或裁掉画布。 */
+.hv-root.hv-full:not(.hv-sidebar):not(.hv-immersed) {
+  --hv-space-page: var(--btn-pad-s);
+  box-sizing: border-box;
+  padding: var(--hv-space-page) var(--btn-pad-m);
+}
 .hv-open-hint { flex-basis: 100%; font-size: 10.5px; color: #8a7350; }
 @container (max-width: 380px) {
   .hv-sidebar .hv-hud-cards, .hv-sidebar .hv-ticker { display: none; }
