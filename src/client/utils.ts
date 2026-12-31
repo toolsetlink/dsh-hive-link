@@ -7,7 +7,27 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
 }
 
-export function formatInt(value: number, locale = 'en-US'): string {
+/**
+ * Number grouping follows the UI language: a Chinese page groups with `zh-CN`
+ * and an English page with `en-US`, instead of always using en-US. Hosts that
+ * know the DSH locale can pin it through `setNumberLocale`.
+ */
+let numberLocaleOverride: string | null = null
+
+export function setNumberLocale(locale: string | null): void {
+  numberLocaleOverride = locale
+}
+
+export function numberLocale(): string {
+  if (numberLocaleOverride !== null) return numberLocaleOverride
+  if (typeof document !== 'undefined') {
+    const lang = document.documentElement.lang || document.body?.lang || ''
+    if (lang.toLowerCase().startsWith('en')) return 'en-US'
+  }
+  return 'zh-CN'
+}
+
+export function formatInt(value: number, locale = numberLocale()): string {
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Math.round(value))
 }
 

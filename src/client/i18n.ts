@@ -23,6 +23,5 @@ export function plural(t: Translate, key: string, n: number, params: Record<stri
  */
 export const EYEBROW = {
   overview: 'HIVE LINK / COLONY OVERVIEW',
-  settings: 'HIVE LINK / SETTINGS',
   harvest: 'HIVE LINK / HARVEST',
 } as const

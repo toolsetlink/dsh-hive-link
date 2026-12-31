@@ -8,6 +8,7 @@ import {
   type HiveSettings,
   type HiveSidebarIcon,
   getMigrationReport,
+  DEFAULT_SETTINGS,
 } from '../config'
 import { REPLAY_SPEEDS, normalizeReplaySpeed } from '../preferences'
 import { CURRENT_THEME_ID, THEME_BUG_URL, THEME_GUIDE_URL, THEME_ISSUES_URL, THEME_PROPOSAL_URL, themeOf } from '../themes'
@@ -89,7 +90,7 @@ export function ConfigCard({ t, scope }: { t: Translate; scope: ConfigScope }) {
     let ok = 0
     let bad = 0
     for (const key of RESET_KEYS) {
-      const done = await persist(key, key === 'sidebarPanel' ? true : key === 'sidebarIcon' ? 'garden' : key === 'sound' ? false : key === 'volume' ? 0.6 : 1)
+      const done = await persist(key, DEFAULT_SETTINGS[key])
       if (done) ok += 1
       else bad += 1
     }

@@ -39,3 +39,27 @@ export function TopCaption({ shown, total, t }: { shown: number; total: number |
     </span>
   )
 }
+
+/**
+ * 「查看全部」toggle. It only appears when the payload carries more rows than the
+ * card shows by default; when the host capped the ranking it says so instead of
+ * pretending the list is complete.
+ */
+export function TopMore({ expanded, shown, loaded, total, t, onToggle, visible }: {
+  expanded: boolean
+  shown: number
+  loaded: number
+  total: number | undefined
+  t: Translate
+  onToggle: () => void
+  visible: boolean
+}) {
+  if (!visible) return null
+  const capped = total !== undefined && total > loaded
+  const label = expanded
+    ? t('overview.topN.less')
+    : capped ? t('overview.topN.moreCapped', { shown: loaded, total }) : t('overview.topN.more', { count: shown })
+  return (
+    <button type="button" className="hv-ov-more" aria-expanded={expanded} onClick={onToggle}>{label}</button>
+  )
+}

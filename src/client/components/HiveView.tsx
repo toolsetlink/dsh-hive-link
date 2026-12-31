@@ -12,14 +12,12 @@ import { createPortal } from 'react-dom'
 import { soundHub } from '../audio'
 import type { useReplay } from './Replay'
 import { UpdateNotice } from './UpdateNotice'
-import { IconCollapse, IconExpand, IconScroll, IconSound, IconSoundOff } from '../icons'
 import { jarStateOf, levelOf, type Translate } from '../model'
 import { hiveTheme } from '../config'
-import { formatDuration } from '../utils'
-import { GardenIcon, GardenMark, GardenView } from './GardenView'
+import { GardenIcon, GardenView } from './GardenView'
+import { GardenHeader } from './GardenHeader'
+import { SidebarGarden } from './SidebarGarden'
 import { ReportOverlay } from './ReportOverlay'
-import { SettingsButton } from './SettingsButton'
-import { GardenHelp } from './GardenHelp'
 import { GardenGuide } from './GuideLayer'
 import { Badges } from './hive/Badges'
 import { HudCards } from './hive/HudCards'
@@ -28,7 +26,9 @@ import { TickerFeed } from './hive/TickerFeed'
 import { useAlerts } from './hive/useAlerts'
 import { useImmersion } from './hive/useImmersion'
 import { useNow, useSoundPrefs, type ClientCtxLike } from './hive/hooks'
+import { useGardenEscape } from './hive/useGardenEscape'
 import { clockOf, gardenNote, statusOf } from './hive/status'
+import { frameOf } from './hive/frame'
 
 export type { ClientCtxLike } from './hive/hooks'
 export { useSwarm } from './hive/hooks'
@@ -79,14 +79,7 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
         margin: 0, zIndex: 2147482000, borderRadius: 0, overflow: 'hidden',
       }
     : undefined
-  const historyLoading = amber.historyLoading === true
-  const replayBlocked = !snapshot.agents.length || amber.loading
-  const replayHint = replayBlocked
-    ? amber.historyFailed === true ? t('state.historyError')
-      : historyLoading ? t('state.loadingHistory')
-        : snapshot.agents.length ? t('replay.empty') : t('state.emptyGarden')
-    : null
-  const hasHistory = !clock && !!snapshot.lastAt && !status.anyRunning
+  const { replayBlocked, replayHint, hasHistory } = frameOf({ snapshot, amber, t, replaying: !!clock })
   const latest = snapshot.broadcasts.at(-1)
   const alerts = useAlerts(snapshot, t, now)
 
@@ -94,28 +87,6 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
     if (selectedId !== null && selectedAgent === undefined) setSelectedId(null)
   }, [selectedId, selectedAgent])
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent): void => {
-      const root = rootRef.current
-      if (event.key !== 'Escape' || !root) return
-      if (!reportOpen && (root.closest('[inert]') || !immersed && !root.contains(document.activeElement))) return
-      if (reportOpen) {
-        if (!document.querySelector('.hv-help-layer')) closeReport()
-        return
-      }
-      if (selectedId !== null) {
-        setSelectedId(null)
-        return
-      }
-      if (immersed) {
-        toggleImmersion()
-        return
-      }
-      if (clock) replay.exit()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [reportOpen, immersed, selectedId, clock, setSelectedId])
 
   const pick = useCallback((id: string | null) => {
     setSelectedId(id)
@@ -126,16 +97,27 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
     window.setTimeout(() => reportButton.current?.focus(), 0)
   }, [])
 
+  useGardenEscape({
+    rootRef,
+    reportOpen,
+    immersed,
+    selectedId,
+    clock,
+    onCloseReport: closeReport,
+    onClearSelection: () => setSelectedId(null),
+    onToggleImmersion: toggleImmersion,
+    onExitReplay: () => replay.exit(),
+  })
+
   const startReplay = amber.start
   const replayInvite = (): void => {
     pick(null)
     rootRef.current?.scrollTo({ top: 0 })
     void startReplay()
   }
-  // Sidebar mode: hand the user over to the session view instead of rebuilding
-  // the full garden inside a 360px pane (that layout lands in 0.8.0).
+  // The sidebar CTA hands the user to the main garden while keeping the session.
   const [openHint, setOpenHint] = useState(false)
-  const openInSession = (): void => {
+  const openInGarden = (): void => {
     try {
       const workspace = client.get('uiWorkspace') as { openSession?: (id: string) => void } | undefined
       if (typeof workspace?.openSession === 'function' && sessionId !== '') {
@@ -148,6 +130,28 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
     setOpenHint(true)
   }
 
+  const stage = (
+          <div className="hv-stage-wrap">
+          <section className={`hv-stage${status.frenzy ? ' is-frenzy' : ''}`} aria-label={t('app.commandCenter')}>
+            <GardenView amber={amber.scene} snapshot={snapshot} clock={clock} compact={sidebar && !immersed} selectedId={selectedId} onPick={pick} t={t} />
+            {activeCombo > 0 && status.anyRunning ? <div className="hv-combo is-live" title={t('hud.comboHint')}>
+              <span className="hv-combo-label">{t('hud.label.combo')}</span>
+              <strong className="hv-combo-value">×{activeCombo}</strong>
+              {status.frenzy ? <span className="hv-combo-tag">{t('hud.status.frenzy')}</span> : null}
+            </div> : jar.jars > 0 ? <div className="hv-combo hv-harvest">
+              <GardenIcon name="honey" /><span>{t('hud.label.jar')}</span><strong>×{jar.jars}</strong>
+            </div> : null}
+            <div className="hv-stage-chips">
+              <span className="hv-garden-name">{t(hiveTheme().nameKey)}</span>
+              <span className="hv-badge is-level">Lv.{level.level} · {t(level.key)}</span>
+              <Badges snapshot={snapshot} t={t} now={now} />
+            </div>
+            {amber.controls}
+          </section>
+          {amber.inspector}
+          </div>
+  )
+
   const body = (
     <div
       ref={rootRef}
@@ -155,64 +159,29 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
       style={immersiveStyle}
       tabIndex={immersed ? -1 : undefined}
     >
-      <header className="hv-top">
-        <div className="hv-heading">
-          <GardenMark />
-          <h1 className="hv-title">{t('app.commandCenter')}</h1>
-          <div className="hv-mission">
-            <span className="hv-mission-name">{snapshot.title || t('common.defaultTitle')}</span>
-            <span className="hv-mission-time">{formatDuration(t, elapsed)}</span>
-          </div>
-        </div>
-        <div className="hv-top-right">
-          <span className={`hv-phase is-${status.tone}`} role="status" aria-live="polite">
-            {clock ? t('replay.title') : status.label}
-          </span>
-          {!clock && (
-            <button type="button" className="hv-pillbtn is-replay" data-guide-anchor="guide.replay" title={replayHint ?? t('replay.title')} aria-label={t('replay.start')}
-              aria-describedby={replayHint !== null ? 'hv-replay-reason' : undefined}
-              disabled={replayBlocked} onClick={() => { pick(null); void startReplay() }}>
-              <GardenIcon name="replay" /><span>{t('replay.start')}</span>
-            </button>
-          )}
-          {!clock && <button
-            type="button"
-            className={`hv-pillbtn${sound.enabled ? ' is-on' : ''}`}
-            onClick={() => soundHub.toggle()}
-            aria-pressed={sound.enabled}
-            aria-label={t('hud.soundAria')}
-            title={t('hud.soundAria')}
-          >
-            {sound.enabled ? <IconSound size={15} /> : <IconSoundOff size={15} />}
-          </button>}
-          {!clock && <SettingsButton t={t} client={client} />}
-          {!clock && <button ref={reportButton} type="button" className="hv-pillbtn is-report" data-guide-anchor="guide.report" onClick={() => setReportOpen(true)} aria-label={t('hud.viewReport')} title={t('hud.viewReport')}>
-            <IconScroll size={15} />
-            <span>{t('hud.viewReport')}</span>
-          </button>}
-          <GardenHelp
-            t={t}
-            client={client}
-            replaying={!!clock}
-            onOpenChange={setHelpOpen}
-            onShowGuide={() => {
-              setReportOpen(false)
-              setGuideRun(run => run + 1)
-            }}
-          />
-          <button
-            type="button"
-            className="hv-pillbtn"
-            ref={expandButton}
-            onClick={toggleImmersion}
-            aria-pressed={immersed}
-            aria-label={immersed ? t('hud.exitFullscreen') : t('hud.fullscreen')}
-            title={immersed ? t('hud.exitFullscreen') : t('hud.fullscreen')}
-          >
-            {immersed ? <IconCollapse size={15} /> : <IconExpand size={15} />}
-          </button>
-        </div>
-      </header>
+      <GardenHeader
+        client={client}
+        t={t}
+        snapshot={snapshot}
+        status={status}
+        clock={clock}
+        elapsed={elapsed}
+        replayHint={replayHint}
+        replayBlocked={replayBlocked}
+        sound={sound}
+        onReplay={startReplay}
+        onClearSelection={() => pick(null)}
+        onOpenReport={() => setReportOpen(true)}
+        reportButton={reportButton}
+        onHelpOpenChange={setHelpOpen}
+        onShowGuide={() => {
+          setReportOpen(false)
+          setGuideRun(run => run + 1)
+        }}
+        expandButton={expandButton}
+        immersed={immersed}
+        onToggleImmersion={toggleImmersion}
+      />
       <UpdateNotice client={client} t={t} />
       {alerts.length > 0 ? (
         <div className="hv-alerts" role="status" aria-live="polite">
@@ -222,27 +191,27 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
         </div>
       ) : null}
 
-      <main className="hv-main">
-        <div className="hv-stage-wrap">
-        <section className={`hv-stage${status.frenzy ? ' is-frenzy' : ''}`} aria-label={t('app.commandCenter')}>
-          <GardenView amber={amber.scene} snapshot={snapshot} clock={clock} compact={sidebar && !immersed} selectedId={selectedId} onPick={pick} t={t} />
-          {activeCombo > 0 && status.anyRunning ? <div className="hv-combo is-live" title={t('hud.comboHint')}>
-            <span className="hv-combo-label">{t('hud.label.combo')}</span>
-            <strong className="hv-combo-value">×{activeCombo}</strong>
-            {status.frenzy ? <span className="hv-combo-tag">{t('hud.status.frenzy')}</span> : null}
-          </div> : jar.jars > 0 ? <div className="hv-combo hv-harvest">
-            <GardenIcon name="honey" /><span>{t('hud.label.jar')}</span><strong>×{jar.jars}</strong>
-          </div> : null}
-          <div className="hv-stage-chips">
-            <span className="hv-garden-name">{t(hiveTheme().nameKey)}</span>
-            <span className="hv-badge is-level">Lv.{level.level} · {t(level.key)}</span>
-            <Badges snapshot={snapshot} t={t} now={now} />
-          </div>
-          {amber.controls}
-        </section>
-        {amber.inspector}
-        </div>
-
+      {sidebar && !immersed ? (
+        <SidebarGarden
+          snapshot={snapshot}
+          clock={clock}
+          now={now}
+          t={t}
+          amber={amber}
+          stage={stage}
+          timeline={amber.timeline}
+          hasHistory={hasHistory}
+          onStartReplay={replayInvite}
+          onOpenReport={() => setReportOpen(true)}
+          onOpenSession={openInGarden}
+          reportButton={node => { reportButton.current = node }}
+          selectedId={selectedId}
+          pick={pick}
+          sessionId={sessionId}
+        />
+      ) : (
+        <main className="hv-main">
+        {stage}
         {!clock && replayHint !== null ? <p className="hv-stage-note" id="hv-replay-reason" role="status">{replayHint}</p> : null}
         {amber.timeline}
         <div className={`hv-latest is-${latest?.tone ?? 'idle'}`}>
@@ -257,26 +226,15 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
           <TaskBoard snapshot={snapshot} t={t} now={now} sessionId={sessionId} selectedId={selectedId} pick={pick} />
           <TickerFeed snapshot={snapshot} t={t} hasHistory={hasHistory} anyRunning={status.anyRunning} loading={amber.loading} onStartReplay={replayInvite} />
         </div>
-      </main>
+        </main>
+      )}
       <footer className="hv-foot">
         <span><i className="hv-foot-dot" />{t(clock ? 'replay.footer' : 'hud.footer')}</span>
-        {sidebar && !clock ? (
-          <button type="button" className="hv-open-session" onClick={openInSession}>
-            {t('sidebar.openInSession')}
-          </button>
-        ) : null}
-        {openHint ? <span className="hv-open-hint" role="status">{t('sidebar.openInSession.hint')}</span> : null}
+        {sidebar && openHint ? <span className="hv-open-hint" role="status">{t('sidebar.openInSession.hint')}</span> : null}
         <span className="hv-foot-right">{snapshot.bestCombo > 0 && <>{t('hud.label.best')} ×{snapshot.bestCombo} · </>}{t('hud.label.jar')} ×{jar.jars}</span>
       </footer>
-      <GardenGuide
-        t={t}
-        sessionId={sessionId}
-        hasContent={snapshot.agents.length > 0 && !amber.loading}
-        replaying={!!clock}
-        immersed={immersed}
-        blocked={reportOpen || helpOpen}
-        run={guideRun}
-      />
+      <GardenGuide t={t} sessionId={sessionId} hasContent={snapshot.agents.length > 0 && !amber.loading}
+        replaying={!!clock} immersed={immersed} blocked={reportOpen || helpOpen} run={guideRun} />
     </div>
   )
 

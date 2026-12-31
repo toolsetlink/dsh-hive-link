@@ -27,6 +27,12 @@ export const FILE_TOP_LIMIT = 6
 export const PROJECT_TOP_LIMIT = 5
 export const HIVE_TOP_LIMIT = 12
 export const HEATMAP_WEEKS = 8
+/**
+ * Cap for the expandable rankings. The payload carries enough rows for「查看全部」
+ * without turning a large workspace into a megabyte: beyond this the card says
+ * how many rows exist but keeps the first slice.
+ */
+export const EXPAND_TOP_LIMIT = 200
 
 function normalizedRange(value: unknown): OverviewRange {
   return value === '7d' || value === '30d' || value === 'all' ? value : '30d'
@@ -87,6 +93,7 @@ export function aggregateHiveOverview(
   const globalFiles = new Map<string, HiveOverviewFileCount>()
   const projects = new Map<string, HiveOverviewProject>()
   const hives: HiveOverviewHive[] = []
+  const workerHives: HiveOverviewHive[] = []
   const totals = emptyTotals()
   const prevTotals = emptyTotals()
   const prevFiles = new Set<string>()
@@ -209,7 +216,7 @@ export function aggregateHiveOverview(
       return sb - sa || b[1].reads - a[1].reads
     })[0]
     const rankedTool = [...sToolCalls.entries()].sort((a, b) => b[1] - a[1])[0]
-    hives.push({
+    const hive: HiveOverviewHive = {
       id: session.id,
       title: session.title ?? '',
       ...(session.cwd === undefined ? {} : { cwd: session.cwd }),
@@ -224,7 +231,9 @@ export function aggregateHiveOverview(
       turns: sTurns,
       ...(rankedFile === undefined ? {} : { topFile: rankedFile[0] }),
       ...(rankedTool === undefined ? {} : { topTool: rankedTool[0] }),
-    })
+    }
+    if (session.isWorker) workerHives.push(hive)
+    else hives.push(hive)
   }
 
   finalizeTotals(totals, globalFiles.size, [...selected.values()].filter(day => day.active).length)
@@ -252,7 +261,7 @@ export function aggregateHiveOverview(
   const toolRanking = [...globalTools.entries()]
     .sort((a, b) => b[1].calls - a[1].calls || a[0].localeCompare(b[0]))
   const tools: HiveOverviewToolRank[] = toolRanking
-    .slice(0, TOOL_TOP_LIMIT)
+    .slice(0, EXPAND_TOP_LIMIT)
     .map(([name, stat]) => ({
       name,
       calls: stat.calls,
@@ -269,19 +278,22 @@ export function aggregateHiveOverview(
       score: stat.reads + stat.writes * 2,
     }))
     .sort((a, b) => b.score - a.score || b.writes - a.writes || a.path.localeCompare(b.path))
-  const files = fileRanking.slice(0, FILE_TOP_LIMIT)
+  const files = fileRanking.slice(0, EXPAND_TOP_LIMIT)
 
   const projectRanking = [...projects.values()]
     .sort((a, b) => b.outTokens - a.outTokens || b.hives - a.hives || a.label.localeCompare(b.label))
-  const projectList = projectRanking.slice(0, PROJECT_TOP_LIMIT)
+  const projectList = projectRanking.slice(0, EXPAND_TOP_LIMIT)
 
-  hives.sort((a, b) => b.updatedAt - a.updatedAt || b.outTokens - a.outTokens)
+  const recently = (list: HiveOverviewHive[]): HiveOverviewHive[] =>
+    list.sort((a, b) => b.updatedAt - a.updatedAt || b.outTokens - a.outTokens)
+  recently(hives)
+  recently(workerHives)
 
   const topN: HiveOverviewTopN = {
-    tools: { shown: tools.length, total: toolRanking.length },
-    files: { shown: files.length, total: fileRanking.length },
-    projects: { shown: projectList.length, total: projectRanking.length },
-    hives: { shown: Math.min(HIVE_TOP_LIMIT, hives.length), total: hives.length },
+    tools: { shown: TOOL_TOP_LIMIT, total: toolRanking.length },
+    files: { shown: FILE_TOP_LIMIT, total: fileRanking.length },
+    projects: { shown: PROJECT_TOP_LIMIT, total: projectRanking.length },
+    hives: { shown: HIVE_TOP_LIMIT, total: hives.length },
   }
   const heatStart = heatDays[0]
   const heatEnd = heatDays[heatDays.length - 1]
@@ -319,6 +331,7 @@ export function aggregateHiveOverview(
     tools,
     files,
     projects: projectList,
-    hives: hives.slice(0, HIVE_TOP_LIMIT),
+    hives: hives.slice(0, EXPAND_TOP_LIMIT),
+    workerHives: workerHives.slice(0, EXPAND_TOP_LIMIT),
   }
 }

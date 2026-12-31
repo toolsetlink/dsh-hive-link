@@ -195,7 +195,10 @@ export interface HiveOverviewResult {
   tools: HiveOverviewToolRank[]
   files: HiveOverviewFileRank[]
   projects: HiveOverviewProject[]
+  /** Main sessions only; subagent sessions live in `workerHives`. */
   hives: HiveOverviewHive[]
+  /** Subagent sessions, listed only when the reader asks for them. */
+  workerHives?: HiveOverviewHive[]
 }
 
 export interface HiveOverviewSnapshotMeta {

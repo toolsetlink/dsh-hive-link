@@ -56,10 +56,10 @@ describe('Overview aggregation (F3)', () => {
     expect(result.compareRange).toEqual({ from: keyOf(59), to: keyOf(30) })
     expect(result.schemaVersion).toBe('0.7.0')
     expect(result.topN).toEqual({
-      tools: { shown: 1, total: 1 },
-      files: { shown: 1, total: 1 },
-      projects: { shown: 1, total: 1 },
-      hives: { shown: 1, total: 1 },
+      tools: { shown: 8, total: 1 },
+      files: { shown: 6, total: 1 },
+      projects: { shown: 5, total: 1 },
+      hives: { shown: 12, total: 1 },
     })
     expect(result.heatmapMeta).toEqual({ weeks: 8, start: keyOf(55), end: keyOf(0) })
   })
@@ -95,7 +95,12 @@ describe('Overview aggregation (F3)', () => {
     expect(result.totals.hives).toBe(1)
     expect(result.totals.workers).toBe(1)
     expect(result.totals.sessions).toBe(2)
-    expect(result.hives).toHaveLength(2)
+    // Product I: the recent list holds main sessions only; sub-agents are listed
+    // separately and appear only when the reader asks for them.
+    expect(result.hives).toHaveLength(1)
+    expect(result.hives[0]?.id).toBe('main')
+    expect(result.workerHives).toHaveLength(1)
+    expect(result.workerHives?.[0]?.id).toBe('worker')
   })
 
   it('caps the payload but reports how many rows exist', () => {
@@ -108,9 +113,11 @@ describe('Overview aggregation (F3)', () => {
       days: { [keyOf(1)]: { ...day(100, 1, files), tools } },
     }))
     const result = aggregateHiveOverview(sessions, '30d', meta())
-    expect(result.tools).toHaveLength(8)
-    expect(result.files).toHaveLength(6)
-    expect(result.hives).toHaveLength(12)
+    // The payload keeps enough rows for「查看全部」; the cards still start at
+    // their default counts and `topN.shown` says how many.
+    expect(result.tools).toHaveLength(12)
+    expect(result.files).toHaveLength(9)
+    expect(result.hives).toHaveLength(15)
     expect(result.topN?.tools).toEqual({ shown: 8, total: 12 })
     expect(result.topN?.files).toEqual({ shown: 6, total: 9 })
     expect(result.topN?.hives).toEqual({ shown: 12, total: 15 })
@@ -176,7 +183,8 @@ describe('Overview page analysis layer (F3)', () => {
     expect(html).toContain('▲')
     expect(html).toContain('+100%')
     expect(html).toContain('较前 30 天')
-    expect(html).toContain('工蜂已并入')
+    // No sub-agent sessions in this fixture, so the folded-worker note is hidden.
+    expect(html).not.toContain('工蜂已并入')
   })
 
   it('degrades to 暂无可比数据 when the payload has no previous totals', () => {
