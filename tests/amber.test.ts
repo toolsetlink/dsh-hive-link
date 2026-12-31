@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import { contextFactsOf, estimatedReserve } from '../src/client/atlas'
 import { buildFamily, type SwarmSnapshot } from '../src/client/model'
@@ -333,5 +334,41 @@ describe('amber comb', () => {
     expect(cellsOf(segmentsOf({})).every((k) => k === 'unknown')).toBe(true)
     expect(cellsOf(segmentsOf({ window: 100, used: 0 })).every((k) => k === 'free')).toBe(true)
     expect(cellsOf(segmentsOf({ window: 100, used: 115, reserve: 20 })).every((k) => k === 'used')).toBe(true)
+  })
+})
+
+describe('Context comb segmentation (G)', () => {
+  it('splits the window into the six documented segments', () => {
+    const facts = {
+      used: 500,
+      window: 1000,
+      percent: 50,
+      reserve: 100,
+      breakdown: { system: 100, tools: 50, message: 350, injection: 20 },
+    }
+    const parts = segmentsOf(facts)
+    expect(parts.map(part => part.kind)).toEqual(['system', 'tools', 'injection', 'message', 'free', 'reserve'])
+    expect(parts.reduce((sum, part) => sum + part.tokens, 0)).toBe(1000)
+    const cells = cellsOf(parts)
+    expect(cells).toHaveLength(100)
+    const reserveCells = cells.filter(kind => kind === 'reserve').length
+    expect(reserveCells).toBeGreaterThanOrEqual(9)
+    expect(reserveCells).toBeLessThanOrEqual(11)
+  })
+
+  it('degrades to used/free/reserve when the host exposes no breakdown', () => {
+    const parts = segmentsOf({ used: 400, window: 1000, percent: 40, reserve: 100 })
+    expect(parts.map(part => part.kind)).toEqual(['used', 'free', 'reserve'])
+    expect(cellsOf(parts)).toHaveLength(100)
+  })
+
+  it('has copy for every segment and the expansion row', () => {
+    const dict = JSON.parse(readFileSync(new URL('../locale/ui.zh.json', import.meta.url), 'utf8')) as Record<string, string>
+    for (const kind of ['system', 'tools', 'injection', 'message', 'free', 'reserve', 'used']) {
+      expect(dict[`atlas.comb.${kind}`]).toBeTruthy()
+      expect(dict[`amber.comb.hint.${kind}`]).toBeTruthy()
+    }
+    expect(dict['amber.comb.expand']).toContain('{cells}')
+    expect(dict['atlas.comb.reserve']).toBe('为压缩预留（估）')
   })
 })

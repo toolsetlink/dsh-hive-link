@@ -21,6 +21,18 @@ export function heatKeys(now: number): string[] {
   return keys
 }
 
+/** Same-length period immediately before the selected range; empty for `all`. */
+export function previousDayKeys(range: OverviewRange, now: number): string[] {
+  if (range === 'all') return []
+  const count = range === '7d' ? 7 : 30
+  const end = new Date(now)
+  const keys: string[] = []
+  for (let offset = count * 2 - 1; offset >= count; offset -= 1) {
+    keys.push(overviewDayKey(new Date(end.getFullYear(), end.getMonth(), end.getDate() - offset).getTime()))
+  }
+  return keys
+}
+
 export interface DayAccumulator {
   outTokens: number
   inTokens: number

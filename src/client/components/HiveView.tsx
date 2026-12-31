@@ -132,6 +132,21 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
     rootRef.current?.scrollTo({ top: 0 })
     void startReplay()
   }
+  // Sidebar mode: hand the user over to the session view instead of rebuilding
+  // the full garden inside a 360px pane (that layout lands in 0.8.0).
+  const [openHint, setOpenHint] = useState(false)
+  const openInSession = (): void => {
+    try {
+      const workspace = client.get('uiWorkspace') as { openSession?: (id: string) => void } | undefined
+      if (typeof workspace?.openSession === 'function' && sessionId !== '') {
+        workspace.openSession(sessionId)
+        return
+      }
+    } catch {
+      // Fall through to the explanation.
+    }
+    setOpenHint(true)
+  }
 
   const body = (
     <div
@@ -245,6 +260,12 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
       </main>
       <footer className="hv-foot">
         <span><i className="hv-foot-dot" />{t(clock ? 'replay.footer' : 'hud.footer')}</span>
+        {sidebar && !clock ? (
+          <button type="button" className="hv-open-session" onClick={openInSession}>
+            {t('sidebar.openInSession')}
+          </button>
+        ) : null}
+        {openHint ? <span className="hv-open-hint" role="status">{t('sidebar.openInSession.hint')}</span> : null}
         <span className="hv-foot-right">{snapshot.bestCombo > 0 && <>{t('hud.label.best')} ×{snapshot.bestCombo} · </>}{t('hud.label.jar')} ×{jar.jars}</span>
       </footer>
       <GardenGuide

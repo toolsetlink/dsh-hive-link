@@ -2,6 +2,38 @@ export type OverviewRange = '7d' | '30d' | 'all'
 
 export const HONEY_PER_JAR = 10000
 
+/** Bumped when the counting rules change, so old/new numbers are not compared. */
+export const OVERVIEW_SCHEMA_VERSION = '0.7.0'
+
+/** Filters executed in the aggregation layer; they never touch the scan cache. */
+export interface HiveOverviewFilters {
+  cwd?: string
+}
+
+export interface HiveOverviewTopNEntry {
+  shown: number
+  total: number
+}
+
+/** How many ranked rows the payload carries versus how many exist. */
+export interface HiveOverviewTopN {
+  tools: HiveOverviewTopNEntry
+  files: HiveOverviewTopNEntry
+  projects: HiveOverviewTopNEntry
+  hives: HiveOverviewTopNEntry
+}
+
+export interface HiveOverviewCompareRange {
+  from: string
+  to: string
+}
+
+export interface HiveOverviewHeatMeta {
+  weeks: number
+  start: string
+  end: string
+}
+
 export interface HiveOverviewToolCount {
   calls: number
   errors: number
@@ -150,6 +182,13 @@ export interface HiveOverviewResult {
   lastError?: string
   lastActivityAt: number
   totals: HiveOverviewTotals
+  /** Same-rule totals of the previous period; absent for `all` or no history. */
+  prevTotals?: HiveOverviewTotals
+  compareRange?: HiveOverviewCompareRange
+  filters?: HiveOverviewFilters
+  topN?: HiveOverviewTopN
+  heatmapMeta?: HiveOverviewHeatMeta
+  schemaVersion?: string
   days: HiveOverviewDayPoint[]
   months: HiveOverviewMonthPoint[]
   heatmap: HiveOverviewHeatCell[]
@@ -170,4 +209,5 @@ export interface HiveOverviewSnapshotMeta {
   stalledSessions: number
   fullReads: number
   lastError?: string
+  filters?: HiveOverviewFilters
 }

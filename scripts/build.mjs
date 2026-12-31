@@ -12,12 +12,13 @@ const out = (file) => resolve(root, 'lib', file)
 /** Host bundle budget: keeps the plugin load cheap and catches dependency creep. */
 const HOST_BUNDLE_MAX_BYTES = 80 * 1024
 /**
- * Client bundle budget: three.js is the bulk. The ceiling was re-evaluated with
- * the 0.7.0 feature batches (T12): F1 settings, F2 guide and L help add ~29 KB
- * of components, copy and styles on top of the 0.6.3 830 KB baseline, so the
- * raw ceiling moved to 880 KB. The gzip ceiling stays at 240 KB.
+ * Client bundle budget: three.js is the bulk and the rest is the garden UI.
+ * Re-evaluated once with the 0.7.0 feature set (T12): F1 settings, F2 guide,
+ * F3 overview analysis and F4 product polish add ~59 KB of components, copy and
+ * styles over the 0.6.3 830 KB baseline. Measured 882.6 KB raw / 233.2 KB gzip,
+ * so the ceilings keep ~2% headroom. Raise them only with a new measurement.
  */
-const CLIENT_BUNDLE_MAX_BYTES = 880 * 1024
+const CLIENT_BUNDLE_MAX_BYTES = 900 * 1024
 const CLIENT_GZIP_MAX_BYTES = 240 * 1024
 
 await mkdir(resolve(root, 'lib'), { recursive: true })

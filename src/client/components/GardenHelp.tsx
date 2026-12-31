@@ -125,7 +125,7 @@ export function AboutPanel({ t, client, onBack }: {
           <dt>{t('about.license')}</dt>
           <dd>
             <a href={HIVE_LICENSE_URL} target="_blank" rel="noopener noreferrer">
-              MIT<span className="hv-help-external">{t('about.external')}</span>
+              Apache-2.0<span className="hv-help-external">{t('about.external')}</span>
             </a>
           </dd>
         </div>

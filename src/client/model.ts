@@ -10,6 +10,7 @@ export {
   JAR_CAPACITY,
   MAX_DISPLAY_TASKS,
   STALL_MS,
+  TASK_PAGE_SIZE,
   TICKER_MAX,
 } from './model/types'
 export { treeTasksOf } from './model/tasks'
