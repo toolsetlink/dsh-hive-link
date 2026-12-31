@@ -1,6 +1,7 @@
 import type { HiveAgentView, SwarmSnapshot, Translate } from './model'
 import { bestWorkerOf, levelOf } from './model'
 import { formatCompact, formatDuration, formatInt } from './utils'
+import { EYEBROW } from './i18n'
 
 export function reportElapsedOf(snapshot: SwarmSnapshot): number {
   if (snapshot.firstAt === undefined) return 0
@@ -29,15 +30,15 @@ export function reportPlainText(snapshot: SwarmSnapshot, t: Translate): string {
     `${t('report.stats.tasks')}: ${snapshot.tasks.length > 0 ? `${done}/${snapshot.tasks.length}` : t('hud.stat.noBoard')}`,
     `${t('report.stats.errors')}: ${formatInt(snapshot.totals.toolErrors)}`,
     `${t('report.stats.bestCombo')}: ${snapshot.bestCombo}`,
-    `${t('report.stats.elapsed')}: ${formatDuration(reportElapsedOf(snapshot))}`,
+    `${t('report.stats.elapsed')}: ${formatDuration(t, reportElapsedOf(snapshot))}`,
     `${t('hud.label.level')}: Lv.${level.level} ${t(level.key)}`,
   ]
-  if (mvp !== null) lines.push('', `${t('report.mvp')}: ${t('report.mvpLine', { name: mvp.displayName, tokens: formatCompact(mvp.tokensOut), tools: mvp.toolCalls })}`)
+  if (mvp !== null) lines.push('', `${t('report.mvp')}: ${mvp.displayName} · ${t('report.mvpLine', { tokens: formatCompact(mvp.tokensOut), tools: mvp.toolCalls })}`)
   lines.push('', `${t('report.members')}:`)
   for (const agent of snapshot.agents) {
     lines.push(`- ${t('report.memberLine', { name: agent.displayName, tokens: formatCompact(agent.tokensOut), tools: agent.toolCalls })}`)
   }
-  lines.push('', `Hive Link · dsh-hive-link · ${new Date().toLocaleString()}`)
+  lines.push('', `${t('report.footer')} · ${new Date().toLocaleString()}`)
   return lines.join('\n')
 }
 
@@ -96,7 +97,7 @@ export async function reportImageBlob(snapshot: SwarmSnapshot, t: Translate): Pr
   // Masthead.
   g.fillStyle = '#73551F'
   g.font = `500 14px ${MONO}`
-  g.fillText('HIVE LINK  /  HARVEST', 72, 86)
+  g.fillText(EYEBROW.harvest, 72, 86)
   g.fillStyle = INK
   g.font = `700 82px ${SERIF}`
   g.fillText(t(live ? 'report.titleLive' : 'report.title'), 66, 182)
@@ -106,7 +107,7 @@ export async function reportImageBlob(snapshot: SwarmSnapshot, t: Translate): Pr
   const level = levelOf(snapshot.peakAgents)
   g.fillStyle = MUTED
   g.font = `500 16px ${SANS}`
-  g.fillText(fitText(g, `Lv.${level.level} ${t(level.key)}  ·  ${t(!live ? 'report.subtitle' : snapshot.phase === 'idle' ? 'report.idle' : 'report.subtitleLive')}  ·  ${t('report.stats.elapsed')} ${formatDuration(reportElapsedOf(snapshot))}`, 950), 72, 260)
+  g.fillText(fitText(g, `Lv.${level.level} ${t(level.key)}  ·  ${t(!live ? 'report.subtitle' : snapshot.phase === 'idle' ? 'report.idle' : 'report.subtitleLive')}  ·  ${t('report.stats.elapsed')} ${formatDuration(t, reportElapsedOf(snapshot))}`, 950), 72, 260)
 
   g.save()
   g.translate(W - 170, 140)
@@ -195,7 +196,7 @@ export async function reportImageBlob(snapshot: SwarmSnapshot, t: Translate): Pr
     }
     g.fillStyle = MUTED
     g.font = `500 16px ${SANS}`
-    const line = t('report.mvpLine', { name: mvp.displayName, tokens: formatCompact(mvp.tokensOut), tools: mvp.toolCalls }).replace(/^ · /, '')
+    const line = t('report.mvpLine', { tokens: formatCompact(mvp.tokensOut), tools: mvp.toolCalls })
     wrapLines(g, line, 472, 2).forEach((row, i) => g.fillText(row, 94, lowerTop + 89 + i * 25))
   } else {
     g.fillStyle = MUTED

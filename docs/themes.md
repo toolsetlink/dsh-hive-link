@@ -21,7 +21,7 @@
 
 主题消费同一份 `SwarmSnapshot`、`t`、选中状态和回放状态，只替换渲染层。一个无人机主题不需要复制或修改数据、回放或 host 逻辑。
 
-**当前进度**：0.4.0 先开放了设置里的主题卡与共建入口；`themes.ts` 目前只保存设置卡片所需的元数据，实际渲染仍是晴昼蜂园（`HiveView` / `GardenView` 等），尚未抽出可注册的渲染接口。请先用 issue 把想做的主题和接口边界谈清楚，不要直接改共享入口；目标仍然是让主题只替换渲染层。
+**当前进度**：0.6.4 保持设置里的主题卡与共建入口，版本号与 `package.json` 一致。`themes.ts` 目前只保存设置卡片所需的元数据；**当前没有第三方渲染注册接口**，新增一条元数据只影响设置卡片预览，不改变蜂园的渲染方式。晴昼蜂园的实际渲染分散在 [`components/AtlasView.tsx`](../src/client/components/AtlasView.tsx)、[`components/AtlasBoard.tsx`](../src/client/components/AtlasBoard.tsx)、[`components/AtlasTimeline.tsx`](../src/client/components/AtlasTimeline.tsx)、[`garden.ts`](../src/client/garden.ts)、[`flight.ts`](../src/client/flight.ts)、[`amber.ts`](../src/client/amber.ts) 与 [`styles.css`](../src/client/styles.css)；`components/HiveView.tsx` 与 `components/GardenView.tsx` 仍然存在（会话外壳与舞台容器），但不再是唯一的渲染层。请先用 issue 把想做的主题和接口边界谈清楚，不要直接改共享入口；目标仍然是让主题只替换渲染层。
 
 ## 当前阶段的主题元数据
 
@@ -35,6 +35,15 @@
 | `mark` | 主题图标注册名。目前 `garden` 映射到 `GardenMark`；新图标在 `components/SettingsOverlay.tsx` 的 `ThemeMark` 映射里登记。 |
 
 当前版本只有一套真实主题（`sunlit-garden`），设置页显示当前主题卡和「＋ 共建新主题」入口。增加一条元数据只影响设置卡片，不等于新主题已经能渲染；渲染接口、多主题切换与持久化（例如 `dsh-hive.theme`）留给后续的小步迭代，先开 issue 讨论，不要先造一个假的「可选」列表。
+
+## 主题提案需要什么
+
+提案 issue 里请写清四件事，维护者才能判断可行性：
+
+1. **配色 token**：背景、实体、强调与状态色（运行 / 完成 / 阻塞 / 错误），并说明与现有 `.hv-*` 变量的对应关系。
+2. **场景参数**：舞台尺寸、成员与任务的排布方式、镜头与缩放范围。
+3. **动效策略**：入场、采集、完成与回放的动效，以及 `prefers-reduced-motion` 下的静态替代。
+4. **深浅色与对比度自检**：正文 ≥ 4.5:1、焦点环 ≥ 3:1、状态不只靠颜色区分；附浅色与深色截图。
 
 ## 贡献步骤
 
@@ -58,7 +67,9 @@
 
 Hive Link ships one built-in theme, Sunlit Garden (晴昼蜂园). In the top-right gear → **Settings** → **Theme**, the current theme card sits beside a **＋ Build a new theme** card that leads here. We want more looks — for example a drone-swarm garden — without changing Hive's shared core.
 
-**Current scope:** 0.4.0 adds the settings card and the contribution entry. `themes.ts` only holds card metadata so far; rendering is still Sunlit Garden (`HiveView` / `GardenView` and friends), with no pluggable renderer yet. Please open an issue to agree on the rendering boundary before editing shared entry points. The goal remains that a theme replaces the rendering layer only.
+**Current scope:** 0.6.4 keeps the settings card and the contribution entry; the version matches `package.json`. `themes.ts` only holds card metadata, and **there is no third-party render registration API yet** — adding metadata changes the settings preview only, never how the garden renders. The Sunlit Garden is drawn across [`components/AtlasView.tsx`](../src/client/components/AtlasView.tsx), [`components/AtlasBoard.tsx`](../src/client/components/AtlasBoard.tsx), [`components/AtlasTimeline.tsx`](../src/client/components/AtlasTimeline.tsx), [`garden.ts`](../src/client/garden.ts), [`flight.ts`](../src/client/flight.ts), [`amber.ts`](../src/client/amber.ts) and [`styles.css`](../src/client/styles.css); `components/HiveView.tsx` and `components/GardenView.tsx` still exist as the conversation shell and stage container, but they are no longer the only rendering layer. Please open an issue to agree on the rendering boundary before editing shared entry points. The goal remains that a theme replaces the rendering layer only.
+
+A theme proposal should cover four things: colour tokens (background, bodies, accent and the running / done / blocked / error states, mapped to the existing `.hv-*` variables), scene parameters (stage size, member and task layout, camera and zoom range), motion strategy (entrance, foraging, completion and replay, plus a static fallback under `prefers-reduced-motion`), and a light/dark contrast self-check (body text ≥ 4.5:1, focus ring ≥ 3:1, status never conveyed by colour alone) with screenshots in both modes.
 
 A theme owns its scene and rendering (Three.js, Canvas 2D, DOM/SVG...), its logo, colors, motion and copy, and its own bugs. It must not fork or rewrite `src/host`, the shared event fold in `src/shared`, the data and replay layers (`model.ts`, `store.ts`, `replay.ts`, `amber.ts`), or the settings shell. Card metadata lives in `src/client/themes.ts` and copy in `src/client/i18n.ts` (Chinese and English).
 

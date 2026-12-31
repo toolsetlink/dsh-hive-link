@@ -1,6 +1,7 @@
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useReplay } from './Replay'
 import { FullGarden, useSwarm, type HiveViewProps } from './HiveView'
+import { GardenMark } from './GardenView'
 import { AmberInspector, GardenControls, type Selection } from './AtlasBoard'
 import { AtlasTimeline } from './AtlasTimeline'
 import { contextFactsOf, readOutline, type AtlasProjectionValues } from '../atlas'
@@ -36,6 +37,7 @@ function useAtlasProjections(read: AtlasViewProps['useProjection'] = () => undef
 function useHistory(client: HiveViewProps['client'], live: SwarmSnapshot) {
   const [logs, setLogs] = useState(new Map<string, AgentLog>())
   const [loading, setLoading] = useState(false)
+  const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const latest = useRef(live)
   latest.current = live
@@ -50,18 +52,24 @@ function useHistory(client: HiveViewProps['client'], live: SwarmSnapshot) {
       if (reading) { queued = true; return }
       reading = true
       const next = new Map<string, AgentLog>()
-      for (const agent of latest.current.agents) {
-        const previous = cache.get(agent.id)
-        const seq = agent.recent.at(-1)?.seq
-        const fresh = previous && !previous.partial && seq !== undefined && seq <= previous.cursor
-        const log = fresh ? previous : await readAmberAgent(client, agent, signal, previous)
-        if (signal.aborted) return
-        next.set(agent.id, log)
-        cache.set(agent.id, log)
+      try {
+        for (const agent of latest.current.agents) {
+          const previous = cache.get(agent.id)
+          const seq = agent.recent.at(-1)?.seq
+          const fresh = previous && !previous.partial && seq !== undefined && seq <= previous.cursor
+          const log = fresh ? previous : await readAmberAgent(client, agent, signal, previous)
+          if (signal.aborted) return
+          next.set(agent.id, log)
+          cache.set(agent.id, log)
+        }
+        setLogs(next)
+        setFailed(false)
+      } catch {
+        if (!signal.aborted) setFailed(true)
+      } finally {
+        reading = false
+        setLoading(false)
       }
-      setLogs(next)
-      setLoading(false)
-      reading = false
       if (queued) { queued = false; schedule() }
     }
     function schedule() {
@@ -81,7 +89,7 @@ function useHistory(client: HiveViewProps['client'], live: SwarmSnapshot) {
     }
   }, [client, attempt])
   useEffect(() => { refresh.current() }, [key])
-  return { logs, loading, retry: () => setAttempt(n => n + 1) }
+  return { logs, loading, failed, retry: () => setAttempt(n => n + 1) }
 }
 
 export interface AmberGarden {
@@ -93,6 +101,8 @@ export interface AmberGarden {
   pick: (id: string | null) => void
   start: () => void
   loading: boolean
+  historyLoading: boolean
+  historyFailed: boolean
   report: ReturnType<typeof amberReport>
 }
 
@@ -130,7 +140,20 @@ export function SunlitGarden({ client, sessionId = '', useProjection, sidebar = 
     if (clock) player.update({ position, playing })
     else player.enter(tape, position, playing)
   }
-  if (!agent || !trace || !home || !tape || !report) return null
+  if (!agent || !trace || !home || !tape || !report) {
+    const loading = !clock && !history.failed && (history.loading || live.agents.length === 0)
+    return (
+      <div className={`hv-root hv-full${sidebar ? ' hv-sidebar' : ''}`}>
+        <div className={`hv-state${history.failed ? ' is-error' : ''}`} role={history.failed ? 'alert' : 'status'} aria-live="polite">
+          <span className="hv-state-mark" aria-hidden="true"><GardenMark size={36} /></span>
+          <strong>{history.failed ? t('state.historyError') : loading ? t('state.loadingHistory') : t('state.emptyGarden')}</strong>
+          {history.failed ? (
+            <button type="button" className="hv-pillbtn" onClick={history.retry}>{t('state.retry')}</button>
+          ) : null}
+        </div>
+      </div>
+    )
+  }
   const facts = clock ? point?.context ?? {} : contextFactsOf(agent, projections, sessionId)
   if (!clock && point) {
     const detail = agent.id === sessionId
@@ -176,6 +199,8 @@ export function SunlitGarden({ client, sessionId = '', useProjection, sidebar = 
   const amber: AmberGarden = {
     selectedId: selection ? agent.id : null, pick, scene, report,
     loading: !clock && (history.loading || !tape.timeline.length),
+    historyLoading: history.loading,
+    historyFailed: history.failed,
     start: () => go(0, true),
     controls: <GardenControls t={t} selection={selection} show={show} facts={facts} count={flowers.length} letter={letter} />,
     inspector: selection && <AmberInspector key={selection.pane} selection={selection} show={show} agent={agent}

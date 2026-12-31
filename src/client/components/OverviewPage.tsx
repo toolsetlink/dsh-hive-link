@@ -2,6 +2,7 @@ import { Fragment, createElement as h, useEffect, useRef, useState, type ReactNo
 import type { HiveOverviewDayPoint, HiveOverviewHive, HiveOverviewMonthPoint, HiveOverviewResult, OverviewRange } from '../../shared/overview'
 import type { Translate } from '../model'
 import { formatCompact, formatInt } from '../utils'
+import { EYEBROW, plural } from '../i18n'
 import { IconArrow } from '../icons'
 import { GardenMark } from './GardenView'
 
@@ -41,9 +42,9 @@ function shortDate(key: string): string {
   return `${Number(month)}/${Number(day)}`
 }
 
-function shortMonth(key: string): string {
+function shortMonth(key: string, t: Translate): string {
   const [, month] = key.split('-')
-  return `${Number(month)}月`
+  return t(`month.${Number(month)}`)
 }
 
 function clockOf(time: number): string {
@@ -86,10 +87,10 @@ function dailyTrend(days: readonly HiveOverviewDayPoint[]): TrendPoint[] {
   }))
 }
 
-function monthlyTrend(months: readonly HiveOverviewMonthPoint[]): TrendPoint[] {
+function monthlyTrend(months: readonly HiveOverviewMonthPoint[], t: Translate): TrendPoint[] {
   return months.map(month => ({
     key: month.month,
-    label: shortMonth(month.month),
+    label: shortMonth(month.month, t),
     full: month.month,
     outTokens: month.outTokens,
     toolCalls: month.toolCalls,
@@ -171,7 +172,7 @@ export function OverviewPage({ t, openSession, backToConversation, initialData }
 
   const busy = loading || data?.warming === true
   const progress = data !== null && data.total > 0 ? Math.min(100, Math.round(data.scanned / data.total * 100)) : 0
-  const trend = data === null ? [] : data.range === 'all' ? monthlyTrend(data.months) : dailyTrend(data.days)
+  const trend = data === null ? [] : data.range === 'all' ? monthlyTrend(data.months, t) : dailyTrend(data.days)
   const trendMax = Math.max(1, ...trend.map(point => point.outTokens))
   const heatMax = data === null ? 1 : Math.max(1, ...data.heatmap.map(cell => cell.outTokens))
   const heatActive = data?.heatmap.filter(cell => cell.outTokens > 0).length ?? 0
@@ -189,7 +190,7 @@ export function OverviewPage({ t, openSession, backToConversation, initialData }
       <div className="hv-ov-inner">
         <header className="hv-ov-head">
           <div className="hv-ov-headcopy">
-            <div className="hv-ov-eyebrow"><GardenMark size={20} /><span>HIVE LINK / COLONY OVERVIEW</span></div>
+            <div className="hv-ov-eyebrow"><GardenMark size={20} /><span>{EYEBROW.overview}</span></div>
             <h1 className="hv-ov-title">{t('overview.title')}</h1>
             <p className="hv-ov-lead">{t('overview.lead')}</p>
           </div>
@@ -221,7 +222,7 @@ export function OverviewPage({ t, openSession, backToConversation, initialData }
               <span>{data.total === 0
                 ? t('overview.warmingStart')
                 : refreshingInBackground
-                  ? t('overview.ready', { count: data.scanned })
+                  ? plural(t, 'overview.ready', data.scanned)
                   : t('overview.warming', { done: data.scanned, total: data.total })}</span>
               {data.total > 0 && !refreshingInBackground ? <span className="hv-ov-progress" aria-hidden="true"><i style={{ width: `${progress}%` }} /></span> : null}
               {refreshingInBackground ? <span>{t('overview.refreshing')}</span> : null}
@@ -229,9 +230,9 @@ export function OverviewPage({ t, openSession, backToConversation, initialData }
           ) : data !== null && data.total > 0 ? (
             <>
               <span className="hv-ov-status-dot" aria-hidden="true" />
-              <span>{t('overview.ready', { count: data.scanned })}</span>
+              <span>{plural(t, 'overview.ready', data.scanned)}</span>
               {data.generatedAt > 0 ? <span>{t('overview.updated', { time: clockOf(data.generatedAt) })}</span> : null}
-              {data.failed > 0 ? <span className="hv-ov-status-warn">{t('overview.failed', { count: data.failed })}</span> : null}
+              {data.failed > 0 ? <span className="hv-ov-status-warn">{plural(t, 'overview.failed', data.failed)}</span> : null}
               {data.truncated ? <span className="hv-ov-status-warn">{t('overview.coverageLimited')}</span> : null}
             </>
           ) : null}
@@ -239,9 +240,12 @@ export function OverviewPage({ t, openSession, backToConversation, initialData }
 
         {errorText !== null && data === null ? (
           <div className="hv-ov-error" role="alert">
-            <strong>{t('overview.error')}</strong>
-            <p>{errorText}</p>
-            <button type="button" className="hv-ov-retry" onClick={retry}>{t('overview.retry')}</button>
+            <strong>{t('state.overviewError')}</strong>
+            <details className="hv-ov-details">
+              <summary>{t('state.details')}</summary>
+              <p>{errorText}</p>
+            </details>
+            <button type="button" className="hv-ov-retry" onClick={retry}>{t('state.retry')}</button>
           </div>
         ) : data === null ? (
           <div className="hv-ov-loading" role="status">
@@ -253,14 +257,18 @@ export function OverviewPage({ t, openSession, backToConversation, initialData }
           <>
             {errorText !== null ? (
               <div className="hv-ov-warn" role="status">
-                <span>{t('overview.error')} · {errorText}</span>
-                <button type="button" className="hv-ov-retry" onClick={retry}>{t('overview.retry')}</button>
+                <span>{t('state.overviewError')}</span>
+                <details className="hv-ov-details">
+                  <summary>{t('state.details')}</summary>
+                  <p>{errorText}</p>
+                </details>
+                <button type="button" className="hv-ov-retry" onClick={retry}>{t('state.retry')}</button>
               </div>
             ) : null}
 
             {!firstWarm ? <div className="hv-ov-kpis">
               <Kpi icon="hives" label={t('overview.kpi.hives')} value={formatInt(data.totals.hives)} unit={t('overview.kpi.hives.unit')}
-                sub={t('overview.kpi.hives.sub', { workers: data.totals.workers })} tone="gold" />
+                sub={plural(t, 'overview.kpi.hives.sub', data.totals.workers, { workers: data.totals.workers })} tone="gold" />
               <Kpi icon="workers" label={t('overview.kpi.workers')} value={formatInt(data.totals.workers)} unit={t('overview.kpi.workers.unit')}
                 sub={t('overview.kpi.workers.sub')} tone="green" />
               <Kpi icon="honey" label={t('overview.kpi.honey')} value={formatCompact(data.totals.outTokens)} unit={t('overview.kpi.honey.unit')}
@@ -283,6 +291,11 @@ export function OverviewPage({ t, openSession, backToConversation, initialData }
                 <span aria-hidden="true"><GardenMark size={36} /></span>
                 <strong>{t('overview.empty')}</strong>
                 <p>{t('overview.emptyHint')}</p>
+                {backToConversation !== undefined ? (
+                  <button type="button" className="hv-ov-action is-back" onClick={backToConversation}>
+                    <IconArrow size={15} /><span>{t('state.openSession')}</span>
+                  </button>
+                ) : null}
               </div>
             ) : (
               <div className="hv-ov-grid">
@@ -300,7 +313,7 @@ export function OverviewPage({ t, openSession, backToConversation, initialData }
                           const showLabel = trend.length <= 10 || index === 0 || index === trend.length - 1 || index % Math.ceil(trend.length / 7) === 0
                           return (
                             <div key={point.key} className={`hv-ov-trend-col${point.outTokens === trendMax && point.outTokens > 0 ? ' is-peak' : ''}`}
-                              title={t('overview.trend.tooltip', { date: point.full, honey: formatInt(point.outTokens), tools: point.toolCalls, hives: point.hives })}>
+                              title={plural(t, 'overview.trend.tooltip', point.hives, { date: point.full, honey: formatInt(point.outTokens), tools: point.toolCalls, hives: point.hives })}>
                               <div className="hv-ov-trend-plot"><i style={{ height: `${height}%` }} /></div>
                               <span className="hv-ov-trend-label">{showLabel ? point.label : ''}</span>
                             </div>
@@ -323,10 +336,10 @@ export function OverviewPage({ t, openSession, backToConversation, initialData }
                         <li key={tool.name} className="hv-ov-rank">
                           <div className="hv-ov-rank-head">
                             <span className="hv-ov-rank-name" title={tool.name}>{tool.name}</span>
-                            <span className="hv-ov-rank-num">{t('overview.tools.count', { n: formatCompact(tool.calls) })}</span>
+                            <span className="hv-ov-rank-num">{plural(t, 'overview.tools.count', tool.calls, { n: formatCompact(tool.calls) })}</span>
                           </div>
                           <div className="hv-ov-track" aria-hidden="true"><i style={{ width: `${Math.max(4, tool.share * 100)}%` }} /></div>
-                          {tool.errors > 0 ? <span className="hv-ov-rank-err">{t('overview.tools.error', { n: tool.errors })}</span> : null}
+                          {tool.errors > 0 ? <span className="hv-ov-rank-err">{plural(t, 'overview.tools.error', tool.errors)}</span> : null}
                         </li>
                       ))}
                     </ol>
@@ -338,13 +351,13 @@ export function OverviewPage({ t, openSession, backToConversation, initialData }
                   <div className="hv-ov-heat" aria-label={t('overview.heat')}>
                     {data.heatmap.map(cell => (
                       <span key={cell.date} className={`hv-ov-heatcell is-${heatLevel(cell.outTokens, heatMax)}`} role="img"
-                        aria-label={t('overview.heat.cell', { date: cell.date, honey: formatCompact(cell.outTokens), tools: cell.toolCalls })}
-                        title={t('overview.heat.cell', { date: cell.date, honey: formatInt(cell.outTokens), tools: cell.toolCalls })} />
+                        aria-label={plural(t, 'overview.heat.cell', cell.toolCalls, { date: cell.date, honey: formatCompact(cell.outTokens), tools: cell.toolCalls })}
+                        title={plural(t, 'overview.heat.cell', cell.toolCalls, { date: cell.date, honey: formatInt(cell.outTokens), tools: cell.toolCalls })} />
                     ))}
                   </div>
                   <div className="hv-ov-heat-summary">
                     {heatActive > 0 && heatPeak !== undefined
-                      ? t('overview.heat.summary', { days: heatActive, date: shortDate(heatPeak.date), honey: formatCompact(heatPeak.outTokens) })
+                      ? plural(t, 'overview.heat.summary', heatActive, { days: heatActive, date: shortDate(heatPeak.date), honey: formatCompact(heatPeak.outTokens) })
                       : t('overview.heat.empty')}
                   </div>
                   <div className="hv-ov-heat-foot" aria-hidden="true">
@@ -395,8 +408,8 @@ export function OverviewPage({ t, openSession, backToConversation, initialData }
                             <span className="hv-ov-hive-metrics">
                               <strong>+{formatCompact(hive.outTokens)}</strong>
                               <span>
-                                {t('overview.hive.tools', { n: hive.toolCalls })}
-                                {hive.toolErrors > 0 ? ` · ${t('overview.hive.errors', { n: hive.toolErrors })}` : ''}
+                                {plural(t, 'overview.hive.tools', hive.toolCalls)}
+                                {hive.toolErrors > 0 ? ` · ${plural(t, 'overview.hive.errors', hive.toolErrors)}` : ''}
                               </span>
                             </span>
                           </button>
@@ -420,7 +433,10 @@ export function OverviewPage({ t, openSession, backToConversation, initialData }
                             </div>
                             <div className="hv-ov-track" aria-hidden="true"><i style={{ width: `${Math.max(4, project.outTokens / maxOut * 100)}%` }} /></div>
                             <span className="hv-ov-project-meta">
-                              {t('overview.projects.meta', { hives: project.hives, workers: project.workers })}
+                              {t('overview.projects.meta', {
+                                hives: plural(t, 'overview.projects.hives', project.hives, { hives: project.hives }),
+                                workers: plural(t, 'overview.projects.workers', project.workers, { workers: project.workers }),
+                              })}
                             </span>
                           </li>
                         )

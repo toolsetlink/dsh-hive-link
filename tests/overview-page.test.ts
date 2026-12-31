@@ -83,6 +83,22 @@ describe('Hive overview page', () => {
     expect(html).not.toContain('hv-ov-grid')
   })
 
+  it('shows a human error line and keeps the raw message inside details', () => {
+    const html = renderToStaticMarkup(h(OverviewPage, {
+      t,
+      initialData: result({
+        total: 0, scanned: 0, warming: false, lastError: 'Overview request failed (404)',
+        totals: { ...result().totals, hives: 0, workers: 0, sessions: 0, outTokens: 0 },
+        days: [], tools: [], files: [], projects: [], hives: [],
+      }),
+    }))
+    expect(html).toContain('暂时读不到这台机器的会话日志')
+    expect(html).toContain('<details class="hv-ov-details">')
+    const visible = html.slice(0, html.indexOf('<details'))
+    expect(visible).not.toContain('Overview request failed')
+    expect(html).toContain('重新读取')
+  })
+
   it('shows the loading state before the first response', () => {
     const html = renderToStaticMarkup(h(OverviewPage, { t }))
     expect(html).toContain('正在叫醒蜂群…')

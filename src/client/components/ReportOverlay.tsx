@@ -8,6 +8,7 @@ import {
   type Translate,
 } from '../model'
 import { formatCompact, formatDuration, formatInt } from '../utils'
+import { EYEBROW } from '../i18n'
 import { reportElapsedOf, reportImageBlob, reportIsLive, reportPlainText } from '../reportImage'
 import { IconClose, IconScroll } from '../icons'
 import { cacheHitPercentOfTotals, familyMessagesOf } from '../atlas'
@@ -140,7 +141,7 @@ export function ReportOverlay({ snapshot, t, onClose, returnFocus, rich }: Repor
           <IconClose size={18} />
         </button>
         <header className="hv-report-head">
-          <div className="hv-report-eyebrow">HIVE LINK  /  HARVEST</div>
+          <div className="hv-report-eyebrow">{EYEBROW.harvest}</div>
           <h2 className="hv-report-title">{reportTitle}</h2>
           <div className="hv-report-mission">{snapshot.title}</div>
           <div className="hv-report-sub">
@@ -164,7 +165,7 @@ export function ReportOverlay({ snapshot, t, onClose, returnFocus, rich }: Repor
           />
         </div>
         <div className="hv-report-meta">
-          <span>{t('report.stats.elapsed')} · {formatDuration(elapsed)}</span>
+          <span>{t('report.stats.elapsed')} · {formatDuration(t, elapsed)}</span>
           <span>{t('theme.tasks')} · {snapshot.tasks.length > 0 ? `${done}/${snapshot.tasks.length}` : snapshot.agents.length > 1 ? t('hud.stat.noBoard') : t('report.noTasks')}</span>
         </div>
         {rich ? (
@@ -183,7 +184,7 @@ export function ReportOverlay({ snapshot, t, onClose, returnFocus, rich }: Repor
               <>
                 <div className="hv-report-mvp-name">{mvp.displayName}</div>
                 <div className="hv-report-mvp-line">
-                  {t('report.mvpLine', { name: mvp.displayName, tokens: formatCompact(mvp.tokensOut), tools: mvp.toolCalls }).replace(/^ · /, '')}
+                  {t('report.mvpLine', { tokens: formatCompact(mvp.tokensOut), tools: mvp.toolCalls })}
                   {mvp.label !== undefined ? <span className="hv-report-role">{mvp.label}</span> : null}
                 </div>
               </>

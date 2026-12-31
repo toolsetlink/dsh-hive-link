@@ -3,6 +3,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, MutableRefObject } from 'reac
 import { createPortal } from 'react-dom'
 import { soundHub } from '../audio'
 import type { Translate } from '../model'
+import { EYEBROW } from '../i18n'
 import { IconClose, IconGitHub, IconPlus, IconSettings, IconStar } from '../icons'
 import { DEFAULT_REPLAY_SPEED, getReplaySpeed, REPLAY_SPEEDS, setReplaySpeed } from '../preferences'
 import { currentTheme, HIVE_REPOSITORY_URL, THEME_BUG_URL, THEME_GUIDE_URL, THEME_ISSUES_URL, THEME_PROPOSAL_URL, type HiveThemeMeta } from '../themes'
@@ -139,7 +140,7 @@ export function SettingsOverlay({ t, onClose, returnFocus, client }: SettingsOve
           <IconClose size={18} />
         </button>
         <header className="hv-settings-head">
-          <div className="hv-settings-eyebrow">HIVE LINK / SETTINGS</div>
+          <div className="hv-settings-eyebrow">{EYEBROW.settings}</div>
           <h2 id="hv-settings-title" className="hv-settings-title">{t('settings.title')}</h2>
           <p className="hv-settings-lead">{t('settings.lead')}</p>
         </header>
