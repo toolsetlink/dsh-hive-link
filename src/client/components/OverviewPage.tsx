@@ -130,7 +130,7 @@ export function OverviewPage({ t, openSession, backToConversation, initialData }
     setLoading(true)
     setData(current => current !== null && current.range === range ? current : null)
 
-    async function poll(nextForce: boolean): Promise<void> {
+    async function poll(nextForce: boolean, attempt = 0): Promise<void> {
       try {
         const next = await requestOverview(range, nextForce, controller.signal)
         if (disposed || sequence !== requestSequence.current) return
@@ -139,12 +139,20 @@ export function OverviewPage({ t, openSession, backToConversation, initialData }
             && next.totals.sessions === 0 && previous.totals.sessions > 0) {
             return { ...previous, warming: true }
           }
+          // A poll that saw no new scan must not re-render the whole page.
+          if (previous !== null && previous.range === next.range
+            && previous.generatedAt === next.generatedAt && previous.scanned === next.scanned) {
+            return previous
+          }
           return next
         })
         setError(null)
         setLoading(false)
         if (next.warming || next.scanned < next.total) {
-          timer = window.setTimeout(() => { void poll(false) }, 1500)
+          // Warming polls back off (1.5s → 3s → 6s → 12s, capped at 15s) so a
+          // long scan does not hammer the host six times in the first seconds.
+          const delay = Math.min(15000, 1500 * 2 ** attempt)
+          timer = window.setTimeout(() => { void poll(false, attempt + 1) }, delay)
         }
       } catch (cause) {
         if (disposed || controller.signal.aborted || sequence !== requestSequence.current) return
@@ -235,6 +243,7 @@ export function OverviewPage({ t, openSession, backToConversation, initialData }
               {data.generatedAt > 0 ? <span>{t('overview.updated', { time: clockOf(data.generatedAt) })}</span> : null}
               {data.failed > 0 ? <span className="hv-ov-status-warn">{plural(t, 'overview.failed', data.failed)}</span> : null}
               {data.truncated ? <span className="hv-ov-status-warn">{t('overview.coverageLimited')}</span> : null}
+              {data.stalledSessions > 0 ? <span className="hv-ov-status-warn">{plural(t, 'overview.stalled', data.stalledSessions)}</span> : null}
             </>
           ) : null}
         </div>

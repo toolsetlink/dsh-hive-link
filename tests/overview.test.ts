@@ -56,7 +56,7 @@ const oldEvents = [
 ]
 
 const meta: HiveOverviewSnapshotMeta = {
-  now, generatedAt: now, warming: false, scanned: 3, total: 3, failed: 0, truncated: false,
+  now, generatedAt: now, warming: false, scanned: 3, total: 3, failed: 0, truncated: false, stalledSessions: 0, fullReads: 0,
 }
 
 describe('Hive overview summarisation', () => {

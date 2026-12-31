@@ -69,7 +69,7 @@ function snapshot(overrides: Partial<SwarmSnapshot> = {}): SwarmSnapshot {
 
 function overview(): HiveOverviewResult {
   return {
-    range: '30d', generatedAt: 2000, warming: false, scanned: 3, total: 3, failed: 0, truncated: false,
+    range: '30d', generatedAt: 2000, warming: false, scanned: 3, total: 3, failed: 0, truncated: false, stalledSessions: 0, fullReads: 0,
     lastActivityAt: 2000,
     totals: {
       hives: 2, workers: 1, sessions: 3, outTokens: 25000, inTokens: 12000,

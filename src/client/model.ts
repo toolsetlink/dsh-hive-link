@@ -61,6 +61,8 @@ export interface FamilyView {
   agents: HiveAgentView[]
   tasks: HiveTaskView[]
   totals: HiveTotals
+  /** The `hive.v` the payload declared, kept so the UI can flag a mismatch. */
+  viewVersion?: number
   firstAt?: number
   lastAt?: number
 }
@@ -89,6 +91,8 @@ export interface SwarmSnapshot {
   peakAgents: number
   observed: boolean
   broadcasts: Broadcast[]
+  /** Declared `hive.v`; absent on hosts that never wrote a view. */
+  viewVersion?: number
   firstAt?: number
   lastAt?: number
   eventTimes: readonly number[]
@@ -515,6 +519,8 @@ export function buildFamily(snapshot: unknown, sessionId: string, t: Translate):
     if (agentLast !== undefined && (lastAt === undefined || agentLast > lastAt)) lastAt = agentLast
   }
   const title = textOf(rootRow.displayTitle) ?? textOf(rootRow.title) ?? t('common.defaultTitle')
+  const rawViewVersion = asRecord(rootRow.projections.hive)?.v
+  const viewVersion = typeof rawViewVersion === 'number' && Number.isFinite(rawViewVersion) ? rawViewVersion : undefined
   return {
     sessionId,
     rootId,
@@ -523,9 +529,19 @@ export function buildFamily(snapshot: unknown, sessionId: string, t: Translate):
     agents,
     tasks: rawTasks.length ? tasksOf(rawTasks) : activeTreeTasks(rootRow.projections.timeline),
     totals,
+    ...(viewVersion === undefined ? {} : { viewVersion }),
     ...(firstAt === undefined ? {} : { firstAt }),
     ...(lastAt === undefined ? {} : { lastAt }),
   }
+}
+
+/**
+ * Signature of everything the replay builder reads. Building the amber tape is
+ * the expensive step, so `AtlasView` memoises on this key instead of on the
+ * snapshot object, which is new on every store publish.
+ */
+export function replayKeyOf(agents: readonly HiveAgentView[]): string {
+  return agents.map(agent => `${agent.id}:${agent.recent.at(-1)?.seq ?? 0}:${agent.running ? 1 : 0}`).join('|')
 }
 
 export function taskSignature(tasks: readonly HiveTaskView[]): string {

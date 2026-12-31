@@ -407,8 +407,18 @@ function advance(prev: SwarmSnapshot, { at, agent, event, tasks = prev.tasks, ch
     phase: agents.some(a => a.running) ? 'working' : tasks.length && tasks.every(task => task.status === 'completed') ? 'victory' : 'idle',
     firstAt: prev.firstAt ?? event.time, lastAt: event.time, peakAgents: agents.length,
     bestCombo: Math.max(prev.bestCombo, combo), comboAt: scoring ? event.time : prev.comboAt,
-    eventTimes: [...prev.eventTimes.filter(time => event.time - time <= 60000), event.time],
+    eventTimes: eventTimesOf(prev.eventTimes, event.time),
   }
+}
+
+/**
+ * Keep the last minute of event times without filtering the whole window on
+ * every beat: the list is ascending, so drop the expired prefix and append.
+ */
+function eventTimesOf(previous: readonly number[], time: number): number[] {
+  let start = 0
+  while (start < previous.length && time - (previous[start] as number) > 60000) start += 1
+  return start === 0 ? [...previous, time] : [...previous.slice(start), time]
 }
 
 // A short pause keeps simultaneous actions legible. All accounting and combo

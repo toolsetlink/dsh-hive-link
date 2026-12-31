@@ -2,6 +2,17 @@ export const HIVE_PROJECTION_KEY = 'hive'
 
 export const HIVE_VIEW_VERSION = 2
 
+/**
+ * View versions this client can render without guessing at the structure. A
+ * payload outside this set is still read defensively, but the UI says so
+ * instead of silently showing zeros.
+ */
+export const SUPPORTED_VIEW_VERSIONS: readonly number[] = [2]
+
+export function isSupportedViewVersion(version: number | undefined): boolean {
+  return version !== undefined && SUPPORTED_VIEW_VERSIONS.includes(version)
+}
+
 export const HIVE_RECENT_MAX = 32
 
 export const HIVE_INFLIGHT_MAX = 64
