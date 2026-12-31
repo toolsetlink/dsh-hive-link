@@ -3,305 +3,38 @@ import {
   createElement as h,
   useCallback,
   useEffect,
-  useLayoutEffect,
-  useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties } from 'react'
 import type { AmberGarden } from './AtlasView'
 import { createPortal } from 'react-dom'
 import { soundHub } from '../audio'
-import { isSupportedViewVersion } from '../../shared/hive'
 import type { useReplay } from './Replay'
 import { UpdateNotice } from './UpdateNotice'
-import { NS } from '../i18n'
-import { IconArrow, IconClose, IconCollapse, IconExpand, IconScroll, IconSound, IconSoundOff } from '../icons'
-import {
-  MAX_DISPLAY_TASKS,
-  activeComboOf,
-  isFrenzy,
-  isStalled,
-  jarStateOf,
-  levelOf,
-  verbKeyOf,
-  type HiveAgentView,
-  type SwarmSnapshot,
-  type Translate,
-} from '../model'
-import { SwarmStore } from '../store'
-import { formatCompact, formatDuration, formatInt, truncate } from '../utils'
-import type { HiveEvent } from '../../shared/hive'
+import { IconCollapse, IconExpand, IconScroll, IconSound, IconSoundOff } from '../icons'
+import { jarStateOf, levelOf, type Translate } from '../model'
+import { formatDuration } from '../utils'
 import { GardenIcon, GardenMark, GardenView } from './GardenView'
 import { ReportOverlay } from './ReportOverlay'
 import { SettingsButton } from './SettingsOverlay'
+import { Badges } from './hive/Badges'
+import { HudCards } from './hive/HudCards'
+import { TaskBoard } from './hive/TaskBoard'
+import { TickerFeed } from './hive/TickerFeed'
+import { useAlerts } from './hive/useAlerts'
+import { useImmersion } from './hive/useImmersion'
+import { useNow, useSoundPrefs, type ClientCtxLike } from './hive/hooks'
+import { clockOf, gardenNote, statusOf } from './hive/status'
 
-export interface ClientCtxLike {
-  get(name: string): unknown
-  locale?: {
-    bind(ns: string): Translate
-    subscribe?(listener: () => void): () => void
-  }
-}
+export type { ClientCtxLike } from './hive/hooks'
+export { useSwarm } from './hive/hooks'
+export { WorkerInspector } from './hive/WorkerInspector'
+export { clockOf, statusOf } from './hive/status'
 
 export interface HiveViewProps {
   client: ClientCtxLike
   sessionId?: string
-}
-
-function useClientT(client: ClientCtxLike): Translate {
-  const [version, setVersion] = useState(0)
-  useEffect(() => {
-    const locale = client.locale
-    if (locale === undefined || typeof locale.subscribe !== 'function') return
-    return locale.subscribe(() => setVersion(value => value + 1))
-  }, [client])
-  return useMemo(() => {
-    const locale = client.locale
-    return locale !== undefined && typeof locale.bind === 'function'
-      ? locale.bind(NS)
-      : (key: string) => key
-  }, [client, version])
-}
-
-export function useSwarm(client: ClientCtxLike, sessionId: string, priority: number) {
-  const t = useClientT(client)
-  const store = useMemo(() => new SwarmStore(client, sessionId, t), [client, sessionId, t])
-  useEffect(() => {
-    store.start()
-    return () => { store.dispose() }
-  }, [store])
-  useEffect(() => soundHub.attach(store, priority), [store, priority])
-  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot)
-  return { snapshot, t }
-}
-
-export function useNow(intervalMs: number): number {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), intervalMs)
-    return () => window.clearInterval(timer)
-  }, [intervalMs])
-  return now
-}
-
-export function useSoundPrefs() {
-  return useSyncExternalStore(soundHub.subscribe, soundHub.getSnapshot, soundHub.getSnapshot)
-}
-
-export function AnimatedNumber({ value, format, className, immediate }: { immediate?: boolean; value: number; format: (n: number) => string; className?: string }) {
-  const [display, setDisplay] = useState(value)
-  const current = useRef(value)
-  useEffect(() => {
-    const from = current.current
-    if (from === value) return
-    const reduced = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduced || immediate) {
-      current.current = value
-      setDisplay(value)
-      return
-    }
-    const started = performance.now()
-    const duration = 460
-    let raf = 0
-    const step = (now: number): void => {
-      const k = Math.min(1, (now - started) / duration)
-      const eased = 1 - Math.pow(1 - k, 3)
-      const next = from + (value - from) * eased
-      current.current = next
-      setDisplay(next)
-      if (k < 1) raf = requestAnimationFrame(step)
-      else current.current = value
-    }
-    raf = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(raf)
-  }, [value, immediate])
-  return <span className={className}>{format(immediate ? value : display)}</span>
-}
-
-export function clockOf(time: number): string {
-  try {
-    return new Date(time).toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })
-  } catch {
-    return ''
-  }
-}
-
-export function statusOf(snapshot: SwarmSnapshot, t: Translate, now: number): { key: string; tone: string; label: string; anyRunning: boolean; combo: number; frenzy: boolean; stalled: boolean } {
-  const anyRunning = snapshot.agents.some(agent => agent.running)
-  const combo = activeComboOf(snapshot, now)
-  const frenzy = anyRunning && isFrenzy(combo)
-  const stalled = snapshot.agents.some(agent => isStalled(agent, now))
-  if (anyRunning) {
-    if (stalled) return { key: 'stalled', tone: 'warn', label: t('hud.status.stalled'), anyRunning, combo, frenzy, stalled }
-    if (frenzy) return { key: 'frenzy', tone: 'frenzy', label: t('hud.status.frenzy'), anyRunning, combo, frenzy, stalled }
-    return { key: 'working', tone: 'live', label: t('hud.status.working'), anyRunning, combo, frenzy, stalled }
-  }
-  if (snapshot.phase === 'victory') return { key: 'victory', tone: 'victory', label: t('hud.status.victory'), anyRunning, combo, frenzy, stalled }
-  return { key: 'idle', tone: 'idle', label: t('hud.status.idle'), anyRunning, combo, frenzy, stalled }
-}
-
-export function gardenNote(snapshot: SwarmSnapshot, t: Translate) {
-  if (snapshot.phase === 'victory') return t('ticker.victory')
-  const working = snapshot.agents.filter(agent => agent.running)
-  if (working.length) return t('broadcast.busy', { names: working.map(agent => agent.displayName).join(' · ') })
-  if (snapshot.lastAt) return t('ticker.wrapUp', { honey: formatCompact(snapshot.totals.outTokens) })
-  return t('broadcast.idleHint')
-}
-
-export function taskTitleOf(task: SwarmSnapshot['tasks'][number], t: Translate): string {
-  const parts = [task.subject]
-  if (task.ownerName !== undefined) parts.push(t('hud.tooltip.owner', { name: task.ownerName }))
-  if (task.blocked) parts.push(t('hud.tooltip.blocked'))
-  return parts.join(' · ')
-}
-
-export function taskCellStatusOf(task: SwarmSnapshot['tasks'][number], t: Translate): string {
-  if (task.blocked) return t('hud.cell.blocked')
-  if (task.status === 'completed') return t('hud.cell.completed')
-  if (task.status === 'in_progress') return t('hud.cell.inProgress')
-  return t('hud.cell.todo')
-}
-
-export function taskCellLabelOf(task: SwarmSnapshot['tasks'][number], t: Translate): string {
-  return t('hud.cell.aria', { status: taskCellStatusOf(task, t), subject: task.subject, owner: task.ownerName ?? '—' })
-}
-
-export function eventLineOf(event: HiveEvent, t: Translate): string {
-  switch (event.kind) {
-    case 'tool-start': {
-      const verb = t(verbKeyOf(event.tool ?? 'tool'))
-      return `${verb} ${event.tool ?? 'tool'}${event.target !== undefined ? ` · ${event.target}` : ''}`
-    }
-    case 'tool-end':
-      return `${event.tool ?? 'tool'} ${t(event.ok === false ? 'hud.event.fail' : 'hud.event.ok')}${event.ms === undefined ? '' : t('hud.event.took', { duration: formatDuration(t, event.ms) })}`
-    case 'assistant':
-      return `+${formatCompact(event.outTokens ?? 0)} · ${t('hud.label.honey')}`
-    case 'task-tree':
-      return t('hud.inspector.tree')
-    case 'team-task':
-      return `${event.subject ?? event.taskId ?? ''} · ${event.status ?? ''}`
-    case 'subagent':
-      return `${event.name ?? event.label ?? event.childId ?? ''}`
-    case 'team-mode':
-      return t(event.enabled === true ? 'hud.event.teamOn' : 'hud.event.teamOff')
-    case 'turn-end':
-      return t(event.reason === 'error' ? 'hud.inspector.state.failed' : 'hud.inspector.home')
-    case 'turn-start':
-      return t('hud.inspector.state.running')
-    case 'step':
-      return t('hud.inspector.step')
-    case 'user':
-      return t('hud.inspector.user')
-    case 'surface':
-      return t('amber.surface')
-    case 'context':
-      return t('hud.inspector.context', { model: event.model ?? '—', window: event.window === undefined ? '—' : formatCompact(event.window) })
-    case 'compaction':
-      return event.reclaimed === undefined ? t('amber.unknownNet')
-        : t(event.pruned === true ? 'hud.inspector.pruned' : 'hud.inspector.compacted', { n: formatCompact(event.reclaimed) })
-    default:
-      return event.kind
-  }
-}
-
-export function Badges({ snapshot, t, now }: { snapshot: SwarmSnapshot; t: Translate; now: number }) {
-  const badges: { key: string; titleKey: string }[] = []
-  if (snapshot.bestCombo >= 35) badges.push({ key: 'badge.rapid', titleKey: 'badge.rapid.title' })
-  if (snapshot.bestCombo >= 20) badges.push({ key: 'badge.frenzy', titleKey: 'badge.frenzy.title' })
-  if (snapshot.totals.writeOps >= 10) badges.push({ key: 'badge.architect', titleKey: 'badge.architect.title' })
-  const hour = new Date(snapshot.lastAt ?? now).getHours()
-  if (hour < 5 && snapshot.observed) badges.push({ key: 'badge.night', titleKey: 'badge.night.title' })
-  return (
-    <>
-      {badges.slice(0, 3).map(badge => (
-        <span key={badge.key} className="hv-badge" title={t(badge.titleKey)}>{t(badge.key)}</span>
-      ))}
-    </>
-  )
-}
-
-export function WorkerInspector({ agent, t, now, onClose, children }: { agent: HiveAgentView; t: Translate; now: number; onClose: () => void; children?: ReactNode }) {
-  const stalled = isStalled(agent, now)
-  const stateKey = agent.failed ? 'hud.inspector.state.failed'
-    : stalled ? 'hud.inspector.state.stalled'
-      : agent.running ? 'hud.inspector.state.running'
-        : 'hud.inspector.state.idle'
-  const stateTone = agent.failed ? 'error' : stalled ? 'warn' : agent.running ? 'live' : 'idle'
-  const recent = agent.recent.slice(-6).reverse()
-  return (
-    <aside className="hv-inspector" aria-label={t('hud.inspector.title')}>
-      <div className="hv-inspector-head">
-        <div>
-          <div className="hv-inspector-eyebrow">
-            <span className="hv-inspector-hue" style={{ background: `hsl(${agent.hue} 92% 64%)` }} />
-            {t('hud.inspector.title')}
-          </div>
-          <h3 className="hv-inspector-name">{agent.displayName}</h3>
-          <div className="hv-inspector-tags">
-            <span className={`hv-tag is-${agent.isLead ? 'gold' : 'cyan'}`}>{agent.isLead ? t('hud.inspector.lead') : t('hud.inspector.worker')}</span>
-            {agent.label !== undefined ? <span className="hv-tag">{agent.label}</span> : null}
-          </div>
-        </div>
-        <button type="button" className="hv-icon-btn" onClick={onClose} aria-label={t('report.close')} title={t('report.close')}>
-          <IconClose size={15} />
-        </button>
-      </div>
-      <dl className="hv-inspector-grid">
-        <div>
-          <dt>{t('hud.inspector.state')}</dt>
-          <dd className={`hv-inspector-state is-${stateTone}`}><i />{t(stateKey)}</dd>
-        </div>
-        {agent.model !== undefined ? (
-          <div>
-            <dt>{t('hud.inspector.model')}</dt>
-            <dd className="hv-inspector-model">{agent.model}</dd>
-          </div>
-        ) : null}
-        <div>
-          <dt>{t('hud.inspector.tokensOut')}</dt>
-          <dd>{formatInt(agent.tokensOut)}</dd>
-        </div>
-        <div>
-          <dt>{t('hud.inspector.tools')}</dt>
-          <dd>{formatInt(agent.toolCalls)}</dd>
-        </div>
-        <div>
-          <dt>{t('hud.inspector.writes')}</dt>
-          <dd>{formatInt(agent.writeOps)}</dd>
-        </div>
-      </dl>
-      {children}
-      {agent.open.length > 0 ? (
-        <div className="hv-inspector-open">
-          <div className="hv-inspector-block-title">{t('hud.inspector.open')}</div>
-          {agent.open.slice(0, 3).map(open => (
-            <div key={open.callId} className="hv-inspector-open-row">
-              <span className="hv-mono">{open.tool}</span>
-              {open.target !== undefined ? <span className="hv-muted">{open.target}</span> : null}
-            </div>
-          ))}
-        </div>
-      ) : null}
-      <div className="hv-inspector-recent">
-        <div className="hv-inspector-block-title">{t('hud.inspector.recent')}</div>
-        {recent.length === 0 ? <div className="hv-muted">{t('state.emptyActions')}</div> : recent.map(event => (
-          <div key={`${event.seq}-${event.kind}`} className="hv-inspector-event">
-            <span className="hv-inspector-event-time">{clockOf(event.time)}</span>
-            <span className="hv-inspector-event-text">{eventLineOf(event, t)}</span>
-          </div>
-        ))}
-      </div>
-    </aside>
-  )
-}
-
-export function chunkRows<T>(items: readonly T[], perRow: number): T[][] {
-  const rows: T[][] = []
-  for (let offset = 0; offset < items.length; offset += perRow) rows.push(items.slice(offset, offset + perRow))
-  return rows
 }
 
 interface GardenProps {
@@ -324,26 +57,15 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
     if (replaying) return soundHub.silence()
   }, [replaying])
   const { selectedId, pick: setSelectedId } = amber
-  const [immersed, setImmersed] = useState(false)
-  const expandButton = useRef<HTMLButtonElement>(null)
-  function toggleImmersion() {
-    setImmersed(!immersed)
-    if (immersed) requestAnimationFrame(() => expandButton.current?.focus())
-  }
   const [reportOpen, setReportOpen] = useState(false)
-  const [visibleTasks, setVisibleTasks] = useState(MAX_DISPLAY_TASKS)
-  useEffect(() => { setVisibleTasks(MAX_DISPLAY_TASKS) }, [sessionId])
   const reportButton = useRef<HTMLButtonElement | null>(null)
   const rootRef = useRef<HTMLDivElement | null>(null)
+  const { immersed, toggle: toggleImmersion, expandButton } = useImmersion({ rootRef, sessionId, replaying, reportOpen })
   const status = statusOf(snapshot, t, now)
-  const runningCount = snapshot.agents.filter(agent => agent.running).length
   const selectedAgent = selectedId === null ? undefined : snapshot.agents.find(agent => agent.id === selectedId)
   const elapsed = snapshot.firstAt === undefined ? 0 : Math.max(0, (status.anyRunning ? now : snapshot.lastAt ?? snapshot.firstAt) - snapshot.firstAt)
-  const doneTasks = snapshot.tasks.filter(task => task.status === 'completed').length
-  const totalTasks = snapshot.tasks.length
   const level = levelOf(Math.max(1, snapshot.peakAgents || snapshot.agents.length))
   const jar = jarStateOf(snapshot.totals.outTokens)
-  const eventsPerMinute = snapshot.eventTimes.filter(time => now - time <= 60000).length
   const activeCombo = status.combo
   const moodClass = status.anyRunning ? (status.frenzy ? 'frenzy' : 'working') : snapshot.phase === 'victory' ? 'victory' : 'idle'
   const immersiveStyle: CSSProperties | undefined = immersed
@@ -352,9 +74,6 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
         margin: 0, zIndex: 2147482000, borderRadius: 0, overflow: 'hidden',
       }
     : undefined
-  const shownTasks = snapshot.tasks.slice(0, visibleTasks)
-  const hiddenTasks = snapshot.tasks.length - shownTasks.length
-  const taskRows = chunkRows(shownTasks, 6)
   const historyLoading = amber.historyLoading === true
   const replayBlocked = !snapshot.agents.length || amber.loading
   const replayHint = replayBlocked
@@ -363,29 +82,8 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
         : snapshot.agents.length ? t('replay.empty') : t('state.emptyGarden')
     : null
   const hasHistory = !clock && !!snapshot.lastAt && !status.anyRunning
-  const tickerRows = snapshot.broadcasts.slice(-12).reverse()
   const latest = snapshot.broadcasts.at(-1)
-  const warningItems: { key: string; tone: 'warn' | 'error'; text: string }[] = []
-  if (snapshot.viewVersion !== undefined && !isSupportedViewVersion(snapshot.viewVersion)) {
-    warningItems.push({ key: 'view-version', tone: 'warn', text: t('alert.viewVersion', { v: snapshot.viewVersion }) })
-  }
-  for (const agent of snapshot.agents) {
-    if (isStalled(agent, now)) warningItems.push({ key: `stalled-${agent.id}`, tone: 'warn', text: t('alert.stalled', { agent: agent.displayName }) })
-  }
-  for (const task of snapshot.tasks.filter(candidate => candidate.blocked).slice(0, 2)) {
-    warningItems.push({ key: `blocked-${task.id}`, tone: 'warn', text: t('alert.blocked', { subject: truncate(task.subject, 36) }) })
-  }
-  const errorAlerts: { key: string; tone: 'error'; text: string }[] = []
-  for (const agent of snapshot.agents) {
-    for (let index = agent.recent.length - 1; index >= 0; index -= 1) {
-      const recent = agent.recent[index]
-      if (recent?.kind !== 'tool-end' || recent.ok !== false) continue
-      if (now - recent.time > 120000) break
-      errorAlerts.push({ key: `error-${agent.id}-${recent.seq}`, tone: 'error', text: t('alert.toolError', { agent: agent.displayName, tool: recent.tool ?? 'tool' }) })
-      break
-    }
-  }
-  const alerts = [...warningItems, ...errorAlerts.slice(0, 2)].slice(0, 4)
+  const alerts = useAlerts(snapshot, t, now)
 
   useEffect(() => {
     if (selectedId !== null && selectedAgent === undefined) setSelectedId(null)
@@ -414,61 +112,6 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
     return () => window.removeEventListener('keydown', onKey)
   }, [reportOpen, immersed, selectedId, clock, setSelectedId])
 
-  useEffect(() => {
-    if (!immersed || reportOpen) return
-    const root = rootRef.current
-    if (root === null) return
-    const changed: HTMLElement[] = []
-    for (const child of Array.from(document.body.children)) {
-      if (!(child instanceof HTMLElement) || child === root) continue
-      if (!child.inert) {
-        child.inert = true
-        changed.push(child)
-      }
-    }
-    const focusable = (): HTMLElement[] => Array.from(root.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    )).filter(node => node.offsetParent !== null)
-    const onTab = (event: KeyboardEvent): void => {
-      if (event.key !== 'Tab') return
-      // The settings portal (and its Star dialog) owns focus while it is open.
-      // This page is inert behind it, so trapping Tab here would swallow keys.
-      if (document.querySelector('.hv-settings-layer')) return
-      const nodes = focusable()
-      if (nodes.length === 0) {
-        event.preventDefault()
-        return
-      }
-      const first = nodes[0] as HTMLElement
-      const last = nodes[nodes.length - 1] as HTMLElement
-      const active = document.activeElement
-      const inside = active !== null && root.contains(active)
-      if (event.shiftKey) {
-        if (active === first || !inside) {
-          event.preventDefault()
-          last.focus()
-        }
-      } else if (active === last || !inside) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-    window.addEventListener('keydown', onTab)
-    root.focus({ preventScroll: true })
-    return () => {
-      window.removeEventListener('keydown', onTab)
-      for (const element of changed) element.inert = false
-    }
-  }, [immersed, reportOpen])
-
-  useLayoutEffect(() => {
-    const root = rootRef.current
-    if (root === null) return
-    root.scrollTop = 0
-    const scroller = root.closest('[data-conversation-scroll]')
-    if (scroller !== null) scroller.scrollTop = 0
-  }, [sessionId, immersed, replaying])
-
   const pick = useCallback((id: string | null) => {
     setSelectedId(id)
     if (id) rootRef.current?.querySelector('.hv-stage-wrap')?.scrollIntoView({ block: 'nearest' })
@@ -479,55 +122,11 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
   }, [])
 
   const startReplay = amber.start
-  const cards = [
-    {
-      key: 'honey',
-      label: t('hud.label.honey'),
-      value: <AnimatedNumber immediate={!!clock} value={snapshot.totals.outTokens} format={formatCompact} />,
-      sub: `${t('hud.label.tokens')} ${formatCompact(snapshot.totals.inTokens + snapshot.totals.outTokens)}`,
-      gold: true,
-      extra: (
-        <div className="hv-jar" aria-hidden="true" title={`${t('hud.label.jar')} ×${jar.jars}`}>
-          <div className="hv-jar-cap" />
-          <div className="hv-jar-body">
-            <div className="hv-jar-liquid" style={{ height: `${Math.round(jar.fill * 100)}%` }} />
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: 'agents',
-      label: t('hud.label.agents'),
-      value: <span>{runningCount}<small> / {snapshot.agents.length}</small></span>,
-      sub: `${t('hud.queen')} + ${Math.max(0, snapshot.agents.length - 1)} ${t('hud.workers')}`,
-    },
-    {
-      key: 'tools',
-      label: t('hud.label.tools'),
-      value: <AnimatedNumber immediate={!!clock} value={snapshot.totals.toolCalls} format={formatInt} />,
-      sub: `${t('hud.label.rate')} ${formatCompact(eventsPerMinute)}${t('hud.unit.perMin').replace('{n}', '')}`,
-    },
-    {
-      key: 'writes',
-      label: t('hud.label.writes'),
-      value: <AnimatedNumber immediate={!!clock} value={snapshot.totals.writeOps} format={formatInt} />,
-      sub: t('hud.stat.writesHint'),
-    },
-    {
-      key: 'tasks',
-      label: t('hud.label.tasks'),
-      value: totalTasks > 0 ? <span>{doneTasks}<small> / {totalTasks}</small></span> : <span>—</span>,
-      sub: totalTasks > 0 ? t('hud.hive') : t('hud.stat.noBoard'),
-      gold: totalTasks > 0 && doneTasks === totalTasks,
-    },
-    {
-      key: 'errors',
-      label: t('hud.label.errors'),
-      value: <AnimatedNumber immediate={!!clock} value={snapshot.totals.toolErrors} format={formatInt} />,
-      sub: snapshot.totals.toolErrors > 0 ? t('hud.stat.errorHint') : t('hud.stat.clean'),
-      error: snapshot.totals.toolErrors > 0,
-    },
-  ]
+  const replayInvite = (): void => {
+    pick(null)
+    rootRef.current?.scrollTo({ top: 0 })
+    void startReplay()
+  }
 
   const body = (
     <div
@@ -622,130 +221,11 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
           {latest !== undefined ? <time className="hv-latest-time">{clockOf(latest.time)}</time> : null}
         </div>
 
-        <section className="hv-hud" aria-label={t('hud.stats.label')}>
-          {cards.map(card => (
-            <div key={card.key} className={`hv-stat${card.gold === true ? ' is-gold' : ''}${card.error === true ? ' is-error' : ''}`}>
-              <div className="hv-stat-label"><GardenIcon name={card.key} />{card.label}</div>
-              <div className="hv-stat-value">{card.value}</div>
-              <div className="hv-stat-sub">{card.sub}</div>
-              {card.extra}
-            </div>
-          ))}
-        </section>
+        <HudCards snapshot={snapshot} t={t} now={now} clock={!!clock} />
 
         <div className="hv-lower">
-          <section className="hv-panel hv-board" aria-label={t(totalTasks ? 'theme.tasks' : 'theme.members')}>
-            <header className="hv-panel-head">
-              <div className="hv-panel-title"><GardenIcon name={totalTasks ? 'tasks' : 'agents'} />{t(totalTasks ? 'theme.tasks' : 'theme.members')}</div>
-              <div className="hv-panel-meta">
-                {totalTasks > 0 ? <span>{doneTasks} / {totalTasks}</span> : null}
-                {totalTasks > 0 ? (
-                  <span className="hv-progress" aria-hidden="true"><i style={{ width: `${totalTasks > 0 ? Math.round(doneTasks / totalTasks * 100) : 0}%` }} /></span>
-                ) : null}
-              </div>
-            </header>
-            {totalTasks > 0 ? <div className="hv-crew">
-              <span className="hv-crew-label">{t('hud.crew')}</span>
-              {snapshot.agents.map(agent => (
-                <button
-                  type="button"
-                  key={agent.id}
-                  className={`hv-crew-chip${selectedId === agent.id ? ' is-selected' : ''}`}
-                  onClick={() => pick(agent.id)}
-                  title={t('hud.inspector.openAgent', { name: agent.displayName })}
-                  aria-label={t('hud.inspector.openAgent', { name: agent.displayName })}
-                >
-                  <i style={{ background: `hsl(${agent.hue} 92% 64%)` }} aria-hidden="true" />
-                  <span>{agent.displayName}</span>
-                  {agent.running ? <b className="hv-crew-running" aria-hidden="true" /> : null}
-                </button>
-              ))}
-            </div> : null}
-            {totalTasks === 0 ? (
-              <div className="hv-garden-roster">
-                {snapshot.agents.map(agent => (
-                  <button type="button" key={agent.id} onClick={() => pick(agent.id)}>
-                    <GardenMark />
-                    <strong>{agent.displayName}</strong>
-                    <span>{formatCompact(agent.tokensOut)} {t('unit.tokens')}</span>
-                    <span className={agent.running ? 'is-working' : ''}>{t(agent.failed ? 'hud.inspector.state.failed' : isStalled(agent, now) ? 'hud.inspector.state.stalled' : agent.running ? 'theme.running' : 'hud.inspector.state.idle')}</span>
-                    <IconArrow size={14} />
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <>
-                <div className="hv-comb-legend" role="group" aria-label={t('hud.cell.legend')}>
-                  {(['todo', 'inProgress', 'completed', 'blocked'] as const).map(kind => (
-                    <span key={kind} className={`hv-comb-legend-item is-${kind}`}>
-                      <i aria-hidden="true" />{t(`hud.cell.${kind}`)}
-                    </span>
-                  ))}
-                </div>
-                <div className="hv-comb">
-                  {taskRows.map((row, rowIndex) => (
-                    <div key={`task-row-${rowIndex}`} className="hv-comb-row">
-                      {row.map((task, columnIndex) => {
-                        const index = rowIndex * 6 + columnIndex
-                        return (
-                          <button
-                            type="button"
-                            key={task.id}
-                            className={`hv-cell is-${task.blocked ? 'blocked' : task.status}`}
-                            title={taskTitleOf(task, t)}
-                            aria-label={taskCellLabelOf(task, t)}
-                            onClick={() => pick(task.ownerId ?? null)}
-                          >
-                            <span className="hv-cell-inner">
-                              <span className="hv-cell-index">{String(index + 1).padStart(2, '0')}</span>
-                              <span className="hv-cell-subject">{task.subject}</span>
-                              <span className="hv-cell-owner">{task.ownerName !== undefined ? task.ownerName : task.blocked ? '⏸' : '·'}</span>
-                            </span>
-                          </button>
-                        )
-                      })}
-                    </div>
-                  ))}
-                </div>
-                {hiddenTasks > 0 ? (
-                  <button type="button" className="hv-board-more" onClick={() => setVisibleTasks(count => count + 24)}>
-                    {t('hud.moreTasks', { count: hiddenTasks })}
-                  </button>
-                ) : null}
-              </>
-            )}
-          </section>
-
-          <section className="hv-panel hv-feed" aria-label={t('hud.ticker')}>
-            <header className="hv-panel-head">
-              <div className="hv-panel-title"><GardenIcon name="feed" />{t('theme.feed')}</div>
-            </header>
-            {tickerRows.length === 0 && hasHistory ? (
-              <div className="hv-invite">
-                <p>{t('replay.summary', { count: snapshot.agents.length, tools: snapshot.totals.toolCalls, honey: formatCompact(snapshot.totals.outTokens) })}</p>
-                <button type="button" className="hv-pillbtn is-replay" disabled={amber.loading}
-                  title={amber.loading ? t('state.loadingHistory') : t('replay.invite')} onClick={() => {
-                  pick(null)
-                  rootRef.current?.scrollTo({ top: 0 })
-                  void startReplay()
-                }}><GardenIcon name="replay" />{t('replay.invite')}</button>
-              </div>
-            ) : tickerRows.length === 0 ? (
-              <div className="hv-empty">
-                <div>{status.anyRunning ? gardenNote(snapshot, t) : t('hud.tickerEmpty')}</div>
-              </div>
-            ) : (
-              <ol className="hv-feed-list">
-                {tickerRows.map(row => (
-                  <li key={row.id} className={`hv-feed-row is-${row.tone}`}>
-                    <time className="hv-feed-time">{clockOf(row.time)}</time>
-                    <i className="hv-feed-dot" aria-hidden="true" />
-                    <span className="hv-feed-text">{row.text}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
+          <TaskBoard snapshot={snapshot} t={t} now={now} sessionId={sessionId} selectedId={selectedId} pick={pick} />
+          <TickerFeed snapshot={snapshot} t={t} hasHistory={hasHistory} anyRunning={status.anyRunning} loading={amber.loading} onStartReplay={replayInvite} />
         </div>
       </main>
       <footer className="hv-foot">
