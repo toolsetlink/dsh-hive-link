@@ -127,6 +127,23 @@ describe('Hive settings card', () => {
     const html = renderToStaticMarkup(h(ConfigCard, { t, scope: scope({}) }))
     expect(html.match(/>缺失</g)).toHaveLength(8)
   })
+
+  it('groups the card into the five documented sections', () => {
+    const html = renderToStaticMarkup(h(ConfigCard, { t, scope: scope({}) }))
+    const titles = ['入口与图标', '主题', '声音与回放', '帮助与关于', '诊断']
+    const positions = titles.map(title => html.indexOf(`>${title}<`))
+    expect(positions.every(position => position >= 0)).toBe(true)
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions)
+    expect(html.match(/hv-cfg-grouptitle/g)).toHaveLength(titles.length)
+    // Version, repository and the Star invite belong to Help & about, before diagnostics.
+    const helpAt = html.indexOf('帮助与关于')
+    const diagnosticsAt = html.indexOf('hv-cfg-group hv-diag')
+    expect(html.indexOf('hv-settings-version-title')).toBeGreaterThan(helpAt)
+    expect(html.indexOf('hv-github-row')).toBeGreaterThan(helpAt)
+    expect(html.indexOf('hv-github-row')).toBeLessThan(diagnosticsAt)
+    // The group divider belongs to the group, not to every row.
+    expect(html).toContain('hv-cfg-group')
+  })
 })
 
 describe('VersionSection update states', () => {

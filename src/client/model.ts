@@ -27,5 +27,6 @@ export {
   maxSeqOf,
   replayKeyOf,
   taskSignature,
+  toolNoteKeyOf,
   verbKeyOf,
 } from './model/derive'

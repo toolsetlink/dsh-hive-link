@@ -21,14 +21,9 @@ export function VersionSection({ t, client, info }: {
   const latest = current.latest
 
   return (
-    <section className="hv-settings-section hv-version-section" aria-labelledby="hv-settings-version-title">
-      <div className="hv-version-copy">
-        <h3 id="hv-settings-version-title" className="hv-settings-subtitle">{t('settings.version')}</h3>
-        <p className="hv-version-current">
-          <span>{t('settings.version.current')}</span>
-          <strong className="hv-version-number">v{HIVE_VERSION}</strong>
-        </p>
-      </div>
+    <div className="hv-version-section">
+      <span id="hv-settings-version-title" className="hv-version-label">{t('settings.version')}</span>
+      <strong className="hv-version-number">v{HIVE_VERSION}</strong>
       <div className={`hv-version-status is-${current.state}`} aria-live="polite">
         {current.state === 'available' && latest ? (
           <a className="hv-version-available" href={HIVE_RELEASES_URL} target="_blank" rel="noopener noreferrer"
@@ -49,6 +44,6 @@ export function VersionSection({ t, client, info }: {
           <span>{t('settings.version.checking')}</span>
         )}
       </div>
-    </section>
+    </div>
   )
 }

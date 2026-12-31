@@ -3,6 +3,7 @@ import {
   activeComboOf,
   isFrenzy,
   isStalled,
+  toolNoteKeyOf,
   verbKeyOf,
   type SwarmSnapshot,
   type Translate,
@@ -77,8 +78,10 @@ export function taskCellGlyphOf(task: SwarmSnapshot['tasks'][number]): string {
 export function eventLineOf(event: HiveEvent, t: Translate): string {
   switch (event.kind) {
     case 'tool-start': {
-      const verb = t(verbKeyOf(event.tool ?? 'tool'))
-      return `${verb} ${event.tool ?? 'tool'}${event.target !== undefined ? ` · ${event.target}` : ''}`
+      const tool = event.tool ?? 'tool'
+      const verb = t(verbKeyOf(tool))
+      const note = toolNoteKeyOf(tool)
+      return `${verb} ${tool}${event.target !== undefined ? ` · ${event.target}` : ''}${note === undefined ? '' : ` · ${t(note)}`}`
     }
     case 'tool-end':
       return `${event.tool ?? 'tool'} ${t(event.ok === false ? 'hud.event.fail' : 'hud.event.ok')}${event.ms === undefined ? '' : t('hud.event.took', { duration: formatDuration(t, event.ms) })}`
