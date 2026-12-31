@@ -4,7 +4,7 @@ import type { Translate } from '../../model'
 import { formatCompact } from '../../utils'
 import { plural } from '../../i18n'
 import { basenameOf } from '../../../shared/value'
-import { CardHead, TopCaption } from './glyphs'
+import { CardHead, TopCaption, TopMore } from './glyphs'
 
 function pad2(value: number): string {
   return String(value).padStart(2, '0')
@@ -37,20 +37,37 @@ export function HiveList({ data, t, openSession }: {
   t: Translate
   openSession?: (sessionId: string) => void
 }) {
-  const [workers, setWorkers] = useState(false)
-  const list = workers ? data.hives.filter(hive => hive.isWorker) : data.hives
+  const [includeWorkers, setIncludeWorkers] = useState(false)
+  const [expanded, setExpanded] = useState(false)
+  const queens = data.hives
+  const workers = data.workerHives ?? []
+  const hasWorkers = workers.length > 0
+  const list = includeWorkers
+    ? [...queens, ...workers].sort((a, b) => b.updatedAt - a.updatedAt || b.outTokens - a.outTokens)
+    : queens
+  const defaultShown = data.topN?.hives.shown ?? list.length
+  const shown = expanded ? list.length : Math.min(defaultShown, list.length)
+  const total = hasWorkers && includeWorkers ? list.length : data.topN?.hives.total
+  const canExpand = list.length > shown
+  const visible = list.slice(0, shown)
   return (
     <article className="hv-ov-card hv-ov-hives-card">
-      <CardHead title={t('overview.hives')} sub={workers ? t('overview.hives.subFiltered') : t('overview.hives.sub')}>
-        <div className="hv-ov-seg" role="group" aria-label={t('overview.hives.filter')}>
-          <button type="button" aria-pressed={!workers} onClick={() => setWorkers(false)}>{t('overview.hives.filter.all')}</button>
-          <button type="button" aria-pressed={workers} onClick={() => setWorkers(true)}>{t('overview.hives.filter.workers')}</button>
-        </div>
-        <TopCaption shown={list.length} total={data.topN?.hives.total} t={t} />
+      <CardHead title={t('overview.hives')} sub={includeWorkers ? t('overview.hives.subFiltered') : t('overview.hives.sub')}>
+        {hasWorkers ? (
+          <div className="hv-ov-seg" role="group" aria-label={t('overview.hives.filter')}>
+            <button type="button" aria-pressed={!includeWorkers} onClick={() => setIncludeWorkers(false)}>
+              {t('overview.hives.filter.all')}
+            </button>
+            <button type="button" aria-pressed={includeWorkers} onClick={() => setIncludeWorkers(true)}>
+              {t('overview.hives.filter.workers')}
+            </button>
+          </div>
+        ) : null}
+        <TopCaption shown={shown} total={total} t={t} />
       </CardHead>
       {list.length === 0 ? <p className="hv-ov-cardempty">{t('overview.hives.empty')}</p> : (
         <ol className="hv-ov-hives">
-          {list.map((hive, index) => (
+          {visible.map((hive, index) => (
             <li key={hive.id} className={hive.isWorker ? 'is-worker' : undefined}>
               <button type="button" className="hv-ov-hive" onClick={() => openSession?.(hive.id)} disabled={openSession === undefined}
                 title={hive.cwd === undefined ? undefined : hive.cwd}>
@@ -81,6 +98,8 @@ export function HiveList({ data, t, openSession }: {
           ))}
         </ol>
       )}
+      <TopMore expanded={expanded} shown={shown} loaded={list.length} total={total} t={t}
+        onToggle={() => setExpanded(value => !value)} visible={canExpand} />
     </article>
   )
 }

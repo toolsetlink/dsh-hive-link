@@ -29,10 +29,12 @@ export function TaskBoard({ snapshot, t, now, sessionId, selectedId, pick }: {
 }) {
   const [visibleTasks, setVisibleTasks] = useState(MAX_DISPLAY_TASKS)
   const [announced, setAnnounced] = useState(false)
+  const [pageExpanded, setPageExpanded] = useState(false)
   const board = useRef<HTMLDivElement>(null)
   useEffect(() => {
     setVisibleTasks(MAX_DISPLAY_TASKS)
     setAnnounced(false)
+    setPageExpanded(false)
   }, [sessionId])
   const doneTasks = snapshot.tasks.filter(task => task.status === 'completed').length
   const totalTasks = snapshot.tasks.length
@@ -43,6 +45,7 @@ export function TaskBoard({ snapshot, t, now, sessionId, selectedId, pick }: {
   const expand = (): void => {
     setVisibleTasks(count => count + TASK_PAGE_SIZE)
     setAnnounced(true)
+    setPageExpanded(true)
   }
   useEffect(() => {
     if (!announced) return
@@ -129,7 +132,7 @@ export function TaskBoard({ snapshot, t, now, sessionId, selectedId, pick }: {
             ))}
           </div>
           {hiddenTasks > 0 ? (
-            <button type="button" className="hv-board-more" aria-expanded="false" onClick={expand}>
+            <button type="button" className="hv-board-more" aria-expanded={pageExpanded} onClick={expand}>
               {t('hud.expandTasks', { count: hiddenTasks })}
             </button>
           ) : (
