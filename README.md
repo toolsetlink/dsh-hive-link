@@ -16,7 +16,7 @@
 ## 60 秒上手
 
 1. **安装**　DSH **插件 → 添加插件 ▾ → 安装第三方插件**，输入 `dsh-hive-link` 并确认来源。Web profile 用 `dsh plugin --profile web add dsh-hive-link` 后运行 `dsh web`。
-2. **打开蜂园**　进入任意会话，点会话视图里的 **蜂园**；窗口较窄时从 **更多会话视图** 里找，或在右侧栏打开 **蜂园** 标签页。首次打开会走三步引导（成员、花与蜂巢、回放入口），随时可以从右上角 **帮助** 重看。
+2. **打开蜂园**　进入任意会话，点会话视图里的 **蜂园**；窗口较窄时从 **更多会话视图** 里找，或在右侧栏打开 **蜂园** 标签页。
 3. **看一次回放**　点右上角 **回放**，选一个章节或拖动曲线，看花朵、蜜脾和成员记录一起变化；播完可以「再看一次」或「回到实时」。
 
 ## 环境要求
@@ -38,13 +38,13 @@
 
 ## 升级与重命名
 
-- **从 0.6.x 升级**　直接覆盖安装即可。旧版存在浏览器里的音效、音量与回放速度会在首次启动时写入 DSH 原生配置；写入失败时保留本机值并在设置卡提示。引导会再出现一次，并在第 1 步说明命名变化。
+- **从 0.6.x 升级**　直接覆盖安装即可。旧版存在浏览器里的音效、音量与回放速度会在首次启动时写入 DSH 原生配置；写入失败时保留本机值并在设置卡提示。
 - **从更早的项目升级**　先卸载 `@toolsetlink/dsh-hive` 或早期本地开发版，再安装 `dsh-hive-link`，避免重复注册同一会话视图。已保存的 DSH 会话可以继续回放。npm 上的 `dsh-hive` 属于另一款工具。
-- **命名**　插件叫 **蜂群 / Hive Link**，会话视图叫 **蜂园 / Garden**，左侧全局页叫 **蜂群总览 / Colony overview**。界面里的隐喻可在 **帮助 → 蜂园词典** 查对照。
+- **命名**　插件叫 **蜂群 / Hive Link**，会话视图叫 **蜂园 / Garden**，左侧全局页叫 **蜂群总览 / Colony overview**。
 
 ## 卸载
 
-在 DSH **插件** 列表里移除 `dsh-hive-link`，或执行 `dsh plugin remove dsh-hive-link`。插件的设置随 DSH 配置一起移除；浏览器里 `dsh-hive.*` 键（引导状态、Star 记录、场景标签偏好）可留作重装后恢复，也可手动清除。
+在 DSH **插件** 列表里移除 `dsh-hive-link`，或执行 `dsh plugin remove dsh-hive-link`。插件的设置随 DSH 配置一起移除；浏览器里 `dsh-hive.*` 键（Star 记录、场景标签偏好）可留作重装后恢复，也可手动清除。
 
 ## 功能地图
 
@@ -54,14 +54,14 @@
 4. **回放**　按章节或时间点回放成员入场、工具调用、回复、压缩与清巢；章节可悬停/聚焦预览该轮提问与回答；播放速度 0.5×–16×；播完有「再看一次」与「回到实时」两个出口。
 5. **蜂群总览**　左侧一级入口（默认开启）。按 7 天 / 30 天 / 全部汇总蜂蜜、工具、文件、蜂巢与工蜂，含环比、Top-N、最近蜂巢与工作区；可按工作区筛选。
 
-偏好集中在 **DSH 设置 → 蜂群设置**（同一张卡片也可从 **插件 → 已安装插件 → 蜂群** 进入）：侧栏入口、图标样式、音效、音量、回放默认速度；主题卡只读展示当前主题与共建入口（D11，不做运行时切换）。全部实时生效；会话里的齿轮会跳到同一分区，不再打开独立浮层。**帮助** 菜单提供重看引导、蜂园词典与关于（版本、许可、仓库与 Star）。
+偏好集中在 **DSH 设置 → 蜂群设置**（同一张卡片也可从 **插件 → 已安装插件 → 蜂群** 进入）：侧栏入口、图标样式、音效、音量、回放默认速度；主题卡只读展示当前主题与共建入口（D11，不做运行时切换）。全部实时生效；会话里的齿轮会跳到同一分区，不再打开独立浮层。场景标签的显示方式（自动 / 常显 / 隐藏）在「主题与场景」组切换；版本、许可、仓库与 Star 收进「关于」组的折叠块。0.7.1 移除了顶部帮助菜单、新手引导与蜂园词典。
 
 ## 数据与隐私
 
 - 只读取 DSH 自己的会话日志与投影，不另存聊天正文或工具参数，不向第三方发送会话数据。
 - 总览在 Host 内存中按日汇总计数与文件路径，最多读取最近 250 个会话；尚未读完或日志不可读时页面会标明。
 - 上下文分项、压缩净变化与为压缩预留的空间都是估算；蜂蜜按输出 token 计算（`1 罐 = 10,000`），不是账单。
-- Star 是可选动作：只在帮助/关于与设置卡内联出现，30 天至多一次，停留 1.5 秒才计一次；「不再提示」永久生效。
+- Star 是可选动作：只在设置卡内联出现，30 天至多一次，停留 1.5 秒才计一次；「不再提示」永久生效。
 
 ## 常见问题
 
@@ -77,13 +77,13 @@
 
 **蜂蜜和工具成功率怎么算？**　蜂蜜是输出 token（1 罐 = 10,000）；工具成功率按成功事件 / 工具调用事件计算。两者都只是会话统计，不是账单。
 
-**会把我的会话发到哪里？**　不会。只有你在帮助/关于里点 Star 或主题链接时才会打开外部页面；插件本身不发起外部请求（检查 npm 更新除外）。
+**会把我的会话发到哪里？**　不会。只有你在设置卡里点 Star 或主题链接时才会打开外部页面；插件本身不发起外部请求（检查 npm 更新除外）。
 
 **怎么彻底卸载？**　在 DSH 插件列表移除即可；需要清理浏览器状态时，删除 `dsh-hive.*` 开头的本地存储键。
 
 **总览里的「蜂巢」和「工蜂」？**　蜂巢按主会话计数，子代理的 token、工具与文件并入所属主会话；「工蜂」显示为蜂巢卡的附注，避免重复计数。
 
-**为什么引导只出现一次？**　每个浏览器在新装与本次升级后各出现一次；跳过也算已看过。想重看，用右上角 **帮助 → 新手引导**。
+**为什么没有新手引导了？**　0.7.1 按实机反馈移除了顶部帮助菜单、新手引导与词典：场景标签收进设置卡的「主题与场景」组，版本、许可、仓库与 Star 收在「关于」组的折叠块里。
 
 ## 开发与主题
 
@@ -98,7 +98,7 @@ pnpm package
 `pnpm package` 依次执行兼容性检查、文案对齐、类型检查、单元测试、构建与打包，输出 `dist/*.tgz`、`dist/*.zip` 与 `dist/SHA256SUMS`。下载附件后可在同一目录执行 `shasum -a 256 -c SHA256SUMS`。
 
 - `src/host` 注册 DSH 投影、配置 schema 与总览聚合路由；`src/shared` 是实时与回放共用的处理与聚合逻辑。
-- `src/client` 包含 Three.js 场景、回放、会话视图、总览与设置卡。`amber.ts` 整理历史，`amberScene.ts` 负责蜂岛交互，`components/Atlas*.tsx` 是交互层，`components/overview/` 是总览卡片，`config.ts` 连接 DSH 原生配置，`guide.ts` 管理引导状态。
+- `src/client` 包含 Three.js 场景、回放、会话视图、总览与设置卡。`amber.ts` 整理历史，`amberScene.ts` 负责蜂岛交互，`components/Atlas*.tsx` 是交互层，`components/overview/` 是总览卡片，`config.ts` 连接 DSH 原生配置，`sceneLabels.ts` 管理场景标签偏好。
 - 主题元数据在 `themes.ts`，贡献方式见[主题共建指南](https://github.com/toolsetlink/dsh-hive-link/blob/main/docs/themes.md)。
 - DSH 组合包开发见[官方文档](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)。
 
@@ -111,7 +111,7 @@ Hive Link turns multi-agent sessions in DeepSeek Harness into a live 3D bee gard
 ### Quick start
 
 1. **Install** — in DSH open **Plugins → Add plugin ▾ → Install third-party plugin** and enter `dsh-hive-link`. For the Web profile run `dsh plugin --profile web add dsh-hive-link`, then `dsh web`.
-2. **Open the garden** — in any conversation pick **Hive Link** (or **Garden**), or open the **Garden** tab in the right sidebar. A three-step guide runs on first launch; replay it any time from **Help**.
+2. **Open the garden** — in any conversation pick **Hive Link** (or **Garden**), or open the **Garden** tab in the right sidebar.
 3. **Watch a replay** — press **Replay**, choose a chapter or drag the rail, then use **Play again** or **Back to live**.
 
 ### Requirements
@@ -124,7 +124,7 @@ Use the DSH plugin market, the Web profile command above, an offline `.tgz` or `
 
 ### Upgrading and naming
 
-Upgrading from 0.6.x keeps your browser-side sound, volume and replay-speed values: they are migrated into native DSH configuration on first launch, and kept locally with a notice when the host cannot write. The guide appears once more and explains the naming change. If you used `@toolsetlink/dsh-hive` or an early local build, uninstall it first. The plugin is **Hive Link**, the conversation view is **Garden**, the global page is **Colony overview**; **Help → Garden glossary** maps every metaphor.
+Upgrading from 0.6.x keeps your browser-side sound, volume and replay-speed values: they are migrated into native DSH configuration on first launch, and kept locally with a notice when the host cannot write. If you used `@toolsetlink/dsh-hive` or an early local build, uninstall it first. The plugin is **Hive Link**, the conversation view is **Garden**, the global page is **Colony overview**.
 
 ### Uninstall
 
@@ -134,11 +134,11 @@ Remove `dsh-hive-link` from the DSH plugin list or run `dsh plugin remove dsh-hi
 
 The garden shows the queen and workers flying between flowers, hive and door, with a member inspector for state, tokens and recent actions. Task cells use four states with a permanent legend and read the owner and prerequisites aloud. The context comb shows 100 cells across system prompt, tool definitions, injections, messages, free space and space reserved before compaction; expand any row for cells, share and tokens. Replay follows chapters, previews each turn, runs at 0.5×–16× and ends with two exits. The colony overview aggregates 7-day, 30-day and all-time honey, tools, files, hives and workers, with deltas, Top-N, recent hives and workspaces.
 
-All preferences live in **DSH Settings → Hive Link settings**: sidebar entry, icon style, sound, volume and default replay speed. The theme card is read-only and links to the contribution guide; 0.7.0 has no theme switcher. The in-conversation gear jumps to that section instead of opening its own dialog, and **Help** holds the guide, the glossary and About (version, licence, repository and Star).
+All preferences live in **DSH Settings → Hive Link settings**: sidebar entry, icon style, sound, volume and default replay speed. The theme card is read-only and links to the contribution guide; 0.7.1 has no theme switcher. The in-conversation gear jumps to that section instead of opening its own dialog. The scene-label mode (auto / always / hidden) sits in **Theme and scene**; version, licence, repository and Star live in a fold under **About**. 0.7.1 removed the header Help menu, the onboarding guide and the glossary.
 
 ### Data and privacy
 
-The plugin reads DSH session logs and projections, keeps no message bodies or tool arguments, and sends session data nowhere. The overview summarises counts and file paths in Host memory for at most the 250 most recent sessions. Context shares, net reductions and reserved space are estimates; honey means output tokens at `1 jar = 10,000`. The Star invitation is optional, inline in Help/About and settings, at most once per 30 days, and only counts after 1.5 s of exposure.
+The plugin reads DSH session logs and projections, keeps no message bodies or tool arguments, and sends session data nowhere. The overview summarises counts and file paths in Host memory for at most the 250 most recent sessions. Context shares, net reductions and reserved space are estimates; honey means output tokens at `1 jar = 10,000`. The Star invitation is optional and inline in settings, at most once per 30 days, and only counts after 1.5 s of exposure.
 
 ## 兼容性 / Compatibility
 

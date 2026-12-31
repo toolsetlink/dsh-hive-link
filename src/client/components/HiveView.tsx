@@ -18,7 +18,6 @@ import { GardenIcon, GardenView } from './GardenView'
 import { GardenHeader } from './GardenHeader'
 import { SidebarGarden } from './SidebarGarden'
 import { ReportOverlay } from './ReportOverlay'
-import { GardenGuide } from './GuideLayer'
 import { Badges } from './hive/Badges'
 import { HudCards } from './hive/HudCards'
 import { TaskBoard } from './hive/TaskBoard'
@@ -61,8 +60,6 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
   }, [replaying])
   const { selectedId, pick: setSelectedId } = amber
   const [reportOpen, setReportOpen] = useState(false)
-  const [helpOpen, setHelpOpen] = useState(false)
-  const [guideRun, setGuideRun] = useState(0)
   const reportButton = useRef<HTMLButtonElement | null>(null)
   const rootRef = useRef<HTMLDivElement | null>(null)
   const { immersed, toggle: toggleImmersion, expandButton } = useImmersion({ rootRef, sessionId, replaying, reportOpen })
@@ -173,11 +170,6 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
         onClearSelection={() => pick(null)}
         onOpenReport={() => setReportOpen(true)}
         reportButton={reportButton}
-        onHelpOpenChange={setHelpOpen}
-        onShowGuide={() => {
-          setReportOpen(false)
-          setGuideRun(run => run + 1)
-        }}
         expandButton={expandButton}
         immersed={immersed}
         onToggleImmersion={toggleImmersion}
@@ -233,8 +225,6 @@ export function FullGarden({ client, sessionId, t, replay, sidebar, amber }: Gar
         {sidebar && openHint ? <span className="hv-open-hint" role="status">{t('sidebar.openInSession.hint')}</span> : null}
         <span className="hv-foot-right">{snapshot.bestCombo > 0 && <>{t('hud.label.best')} ×{snapshot.bestCombo} · </>}{t('hud.label.jar')} ×{jar.jars}</span>
       </footer>
-      <GardenGuide t={t} sessionId={sessionId} hasContent={snapshot.agents.length > 0 && !amber.loading}
-        replaying={!!clock} immersed={immersed} blocked={reportOpen || helpOpen} run={guideRun} />
     </div>
   )
 

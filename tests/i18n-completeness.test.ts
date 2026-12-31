@@ -5,7 +5,6 @@ import { DICT_EN, DICT_ZH, EYEBROW, plural } from '../src/client/i18n'
 import { formatDuration } from '../src/client/utils'
 import { OverviewPage } from '../src/client/components/OverviewPage'
 import { ConfigCard } from '../src/client/components/ConfigCard'
-import { AboutPanel, GardenGlossary, HelpMenu } from '../src/client/components/GardenHelp'
 import { ReportOverlay } from '../src/client/components/ReportOverlay'
 import { FullGarden } from '../src/client/components/HiveView'
 import type { AmberGarden } from '../src/client/components/AtlasView'
@@ -155,22 +154,6 @@ describe('English surfaces', () => {
     expect(html).toContain('Hive Link settings')
     expect(html).toContain('Show Colony overview in the left sidebar')
     expect(cjkOf(html)).toEqual([])
-  })
-
-  it('renders the help menu, glossary and About without Chinese copy', () => {
-    const menu = renderToStaticMarkup(h(HelpMenu, {
-      t: en, replaying: false, onGuide: () => {}, onGlossary: () => {}, onAbout: () => {},
-    }))
-    expect(menu).toContain('Getting started')
-    expect(menu).toContain('Garden glossary')
-    expect(cjkOf(menu)).toEqual([])
-    const glossary = renderToStaticMarkup(h(GardenGlossary, { t: en, onBack: () => {} }))
-    expect(glossary).toContain('Main session')
-    expect(glossary).toContain('Turn ended')
-    expect(cjkOf(glossary)).toEqual([])
-    const about = renderToStaticMarkup(h(AboutPanel, { t: en, onBack: () => {} }))
-    expect(about).toContain('Reads local session logs only. Nothing is uploaded.')
-    expect(cjkOf(about)).toEqual([])
   })
 
   it('renders the harvest card without Chinese copy or a repeated MVP name', () => {

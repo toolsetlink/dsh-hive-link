@@ -106,7 +106,7 @@ export function SidebarGarden({
       <Section id="tasks" title={t('theme.tasks')} t={t}>
         <TaskBoard snapshot={snapshot} t={t} now={now} sessionId={sessionId} selectedId={selectedId} pick={pick} />
       </Section>
-      <Section id="report" title={t('glossary.harvest')} t={t}>
+      <Section id="report" title={t('hud.viewReport')} t={t}>
         <p className="hv-sb-note">{t('sidebar.report.lead')}</p>
         <button type="button" className="hv-sb-link" ref={reportButton} onClick={onOpenReport}>
           <GardenIcon name="writes" />{t('sidebar.report.open')}
